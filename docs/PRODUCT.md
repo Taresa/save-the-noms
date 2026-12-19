@@ -1,0 +1,92 @@
+# Save the Noms: Product Doc
+
+> **Status:** Draft v0.1. A demo and portfolio project. Feed Spokane is used as a realistic context. This project is not affiliated with or endorsed by Feed Spokane. All data in the app is fictional.
+
+## 1. Problem
+
+Food rescue coordination is manual and slow. Donors, drivers, and recipient organizations are connected by phone calls, texts, and ad-hoc updates. Every pickup and delivery depends on someone relaying information by hand. That is time-consuming for a small staff, and it delays perishable food reaching the places that need it most.
+
+## 2. Context (from public sources)
+
+Feed Spokane, a Spokane Valley non-profit, rescued over 1.1 million pounds of food in 2025, about 27,500 to 35,000 lbs a week. It works with about 120 donors (restaurants, caterers, hotels, grocers, wholesalers, farmers). Around 30 volunteers drive refrigerated vans and deliver to 40+ non-profit food banks and meal sites. Donors "only deal with one person," so a single coordinator is likely a bottleneck.
+
+**Assumption to validate:** Feed Spokane's day-to-day coordination is not public. The current-state workflow below is inferred, and the case study should say so.
+
+## 3. Users
+
+| Persona | Goal | Pain today (assumed) |
+|---|---|---|
+| **Donor** (restaurant, grocer) | Get surplus food picked up quickly with minimal effort | Calling or texting, unclear pickup times, food waiting |
+| **Dispatcher / coordinator** | Match donations to drivers and recipients before food expires | Juggling calls and texts, no single view of what's open |
+| **Driver** (volunteer) | Know where to go, what to pick up, and what to do next | Instructions relayed piecemeal |
+| **Food provider** (pantry, meal site) | Receive suitable food they can use | Learning about food late, or getting food that doesn't fit their needs |
+
+The v1 demo focuses on the donor, dispatcher, and driver. Food providers are represented in the data and in matching, but they have no dedicated screen in v1.
+
+## 4. Current-state workflow (inferred)
+
+1. A donor calls or messages that food is available.
+2. The coordinator writes down the details and finds a driver by phone or text.
+3. The driver picks up the food and brings it back to the warehouse (or delivers it directly).
+4. The coordinator works out which food provider should receive it and relays that.
+5. Details of what happened are recorded afterward, if at all.
+
+## 5. Proposed solution
+
+A single shared workspace where a donation moves through one pipeline: **Posted → Claimed → Picked up → Delivered**. AI handles the repetitive parts (turning messy messages into structured data, suggesting matches, drafting messages). People make the decisions.
+
+### v1 scope
+
+**Role-based views** (a role switcher, no authentication):
+- **Donor:** post a donation (free text or form).
+- **Dispatcher:** dashboard of open donations, status pipeline, assign drivers, review AI suggestions.
+- **Driver (mobile-friendly):** see assigned pickups, mark picked up and delivered.
+
+**AI features:**
+1. **Intake extraction.** Free-text donation messages become structured fields (items, estimated pounds, perishability, pickup window). Staff confirm or edit before it is saved.
+2. **Match suggestions.** Rank recipient food providers for each donation (need, capacity, distance, food type, time to expiry). The dispatcher approves.
+3. **Drafted communications.** Pickup confirmations, delivery notices, driver briefs. A person reviews them before sending.
+
+**Impact summary:** pounds rescued, time to claim, and coordinator time saved (simulated in the demo).
+
+### Principles
+- **Human in the loop.** AI proposes and a person approves. Food safety makes wrong autonomous decisions costly.
+- **Show the uncertainty.** Low-confidence extractions are flagged for review, not silently accepted.
+- **Works without AI.** Every AI feature has a manual path and a no-API-key demo fallback.
+
+## 6. Non-goals (v1)
+
+Real authentication, real notifications (email/SMS), route optimization, payments or donor fundraising, a recipient-facing screen, regulatory compliance tooling. Many of these are on the [roadmap](../ROADMAP.md).
+
+## 7. Success metrics
+
+| Metric | Why | Target (demo, simulated) |
+|---|---|---|
+| Time from donation posted to claimed | Speed is the core promise | Minutes, down from hours |
+| Coordinator minutes per donation | Capacity of a small staff | Cut substantially |
+| Extraction accuracy on the eval set | Is the AI trustworthy enough to assist? | Set after the first eval run |
+| Share of AI suggestions accepted without edits | Real usefulness | Tracked, no target yet |
+| Pounds delivered before the safe-by time | Outcome that matters | Higher is better |
+
+## 8. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Wrong perishability or quantity extracted, leading to unsafe or misrouted food | Human confirmation, confidence flags, conservative defaults |
+| Over-trusting AI matches | Show reasoning and require dispatcher approval |
+| Model or API outage | Manual path and a fallback mode |
+| Misrepresenting a real organization | Clear disclaimer, fictional data only |
+
+## 9. Evaluation plan
+
+Build a set of 30 to 50 realistic, messy donation messages with expected structured outputs. Report extraction accuracy per field, and note failure modes and what was changed in response. Include this in the README.
+
+## 10. Open questions
+
+- How does Feed Spokane actually coordinate today? (Validate the inferred workflow if possible.)
+- Which fields do coordinators need at intake that donors usually leave out?
+- How should "need" be defined for food providers in matching?
+
+## 11. Future work
+
+See [ROADMAP.md](../ROADMAP.md).
