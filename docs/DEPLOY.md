@@ -31,7 +31,7 @@ npm run db:reset
 
 ## 3. Put the code on GitHub (You)
 
-Vercel deploys from a GitHub repository. If this project isn't on GitHub yet, create an empty repository there and push the project to it. The `.gitignore` already keeps `.env.local` and `local.db` out. Check with `git status` that no `.env` file is staged before you push.
+Vercel deploys from a GitHub repository. (This project's repo is already on GitHub as `save-the-noms`; if you are deploying a copy, create an empty repository there and push the project to it.) The `.gitignore` already keeps `.env.local` and `local.db` out. Check with `git status` that no `.env` file is staged before you push.
 
 ## 4. Create the Vercel project (You)
 
