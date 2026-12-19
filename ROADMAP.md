@@ -24,6 +24,15 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 | Drivers **respond in-app** and check in with the time they can start | Faster fill, with a clear record of who is coming | idea |
 | **Qualification tracking** (food handler card, vehicle type, availability) so only eligible drivers are notified | Food safety and compliance | idea |
 
+## Food provider requests
+| Idea | Why it matters | Status |
+|---|---|---|
+| Food providers post **dated wish lists** (what they need, how much, by when), e.g. for a specific event serving a particular population | Moves from "send what's available" to "send what's needed", and lets providers plan events | idea |
+| Donors, other providers, and food rescuers can **respond to a wish list** (pledge items, offer surplus, or arrange pickup) | Several parties can fill one request | idea |
+| Capture **constraints** on a request: cooking capability or equipment, food types they can prepare, quantity, dietary needs of the population served | A provider may only be able to cook certain foods, so matches must fit | idea |
+| Track **fulfillment progress** against a wish list (requested vs. pledged vs. delivered) | Shows what's still missing before the date | idea |
+| Feed wish lists into **match suggestions** | Gives the matching feature explicit demand, not just inferred need | idea |
+
 ## Intelligence
 | Idea | Why it matters | Status |
 |---|---|---|
