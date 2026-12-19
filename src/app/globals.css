@@ -1,10 +1,46 @@
 @import "tailwindcss";
 
+/*
+  "Harvest" design tokens. Warm neutrals, forest-green brand, serif headings.
+  Components use these names (bg-canvas, text-ink, bg-brand ...) instead of raw palette classes,
+  so the whole look can be re-themed from this one block.
+*/
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces);
+
+  --color-canvas: #faf6ee;
+  --color-surface: #ffffff;
+  --color-sunken: #f1ebdf;
+
+  --color-ink: #2a2520;
+  --color-ink-soft: #4a423a;
+  --color-muted: #6f655a;
+  --color-faint: #a39a8d;
+
+  --color-line: #e8dfd0;
+  --color-line-strong: #d4c8b4;
+
+  --color-brand: #1f6b46;
+  --color-brand-strong: #15533a;
+  --color-brand-soft: #e6f2ea;
+  --color-brand-line: #b5d6c1;
+
+  --radius-card: 0.875rem;
 }
 
 body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+h1,
+h2 {
+  font-family: var(--font-fraunces), Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }

@@ -17,8 +17,8 @@ type Row = {
 };
 const blank = (): Row => ({ description: "", quantity: "", unit: "", estimatedLbs: "", storageType: "refrigerated", perishability: "high" });
 
-const input = "w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900";
-const label = "mb-1 block text-xs font-medium text-stone-600";
+const input = "w-full rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm text-ink";
+const label = "mb-1 block text-xs font-medium text-muted";
 const initial: PostState = {};
 
 function Items({ rows, setRows }: { rows: Row[]; setRows: (fn: (rs: Row[]) => Row[]) => void }) {
@@ -26,11 +26,11 @@ function Items({ rows, setRows }: { rows: Row[]; setRows: (fn: (rs: Row[]) => Ro
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium text-stone-800">What&apos;s available</legend>
+      <legend className="text-sm font-medium text-ink">What&apos;s available</legend>
       {rows.map((r, i) => (
         <div
           key={i}
-          className={`space-y-2 rounded-lg border p-3 ${r.flag ? (r.flag.confidence === "low" ? "border-red-300 bg-red-50/40" : "border-amber-300 bg-amber-50/40") : "border-stone-200 bg-stone-50"}`}
+          className={`space-y-2 rounded-card border p-3 ${r.flag ? (r.flag.confidence === "low" ? "border-red-300 bg-red-50/40" : "border-amber-300 bg-amber-50/40") : "border-line bg-canvas"}`}
         >
           {r.flag && (
             <p className={`text-sm ${r.flag.confidence === "low" ? "text-red-800" : "text-amber-900"}`}>
@@ -75,13 +75,13 @@ function Items({ rows, setRows }: { rows: Row[]; setRows: (fn: (rs: Row[]) => Ro
             </div>
           </div>
           {rows.length > 1 && (
-            <button type="button" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} className="text-sm text-stone-600 underline">
+            <button type="button" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} className="text-sm text-muted underline">
               Remove this item
             </button>
           )}
         </div>
       ))}
-      <button type="button" onClick={() => setRows((rs) => [...rs, blank()])} className="text-sm font-medium text-emerald-800 underline">
+      <button type="button" onClick={() => setRows((rs) => [...rs, blank()])} className="text-sm font-medium text-brand-strong underline">
         Add another item
       </button>
       <input type="hidden" name="items" value={JSON.stringify(rows)} />
@@ -159,8 +159,8 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
       <input type="hidden" name="donorId" value={props.donorId} />
       <input type="hidden" name="suggestionId" value={suggestionId} />
       <div>
-        <label htmlFor="message" className="mb-1 block text-sm font-medium text-stone-800">
-          Tell us about it <span className="font-normal text-stone-500">(optional)</span>
+        <label htmlFor="message" className="mb-1 block text-sm font-medium text-ink">
+          Tell us about it <span className="font-normal text-muted">(optional)</span>
         </label>
         <textarea
           id="message"
@@ -176,13 +176,13 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
             type="button"
             onClick={fillFromMessage}
             disabled={isReading || message.trim().length < 3}
-            className="rounded-md border border-emerald-700 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+            className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50"
           >
             {isReading ? "Reading your message…" : "Fill in the items from my message"}
           </button>
-          <span className="text-xs text-stone-500">Automatic, so please check the result.</span>
+          <span className="text-xs text-muted">Automatic, so please check the result.</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-stone-600">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>Try an example:</span>
           {SAMPLE_INTAKE.map((ex) => (
             <button
@@ -192,26 +192,26 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
                 setMessage(ex.message);
                 setReading({ kind: "idle" });
               }}
-              className="rounded-full border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50"
+              className="rounded-full border border-line-strong bg-surface px-2.5 py-1 font-medium text-ink-soft hover:bg-canvas"
             >
               {ex.label}
             </button>
           ))}
         </div>
         {reading.kind === "error" && (
-          <p role="alert" className="mt-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700">
+          <p role="alert" className="mt-2 rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink-soft">
             {reading.message}
           </p>
         )}
         {reading.kind === "filled" && (
-          <div role="status" className="mt-2 space-y-1 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          <div role="status" className="mt-2 space-y-1 rounded-md border border-brand-line bg-brand-soft px-3 py-2 text-sm text-brand-strong">
             <p>
               {reading.sample
                 ? "Sample result for this example message (stored answer, not the AI). Please check each item before posting."
                 : "I filled in the items below from your message. Please check each one before posting."}
             </p>
             {reading.questions.length > 0 && (
-              <ul className="list-disc pl-5 text-emerald-900">
+              <ul className="list-disc pl-5 text-brand-strong">
                 {reading.questions.map((q) => (
                   <li key={q}>{q}</li>
                 ))}
@@ -250,14 +250,14 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
         </p>
       )}
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={props.pending} className="rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
+        <button type="submit" disabled={props.pending} className="rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-strong disabled:opacity-50">
           {props.pending ? "Posting…" : "Post donation"}
         </button>
         <button
           type="button"
           onClick={clearForm}
           disabled={props.pending || pristine}
-          className="rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-50"
+          className="rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50"
         >
           Clear form
         </button>
@@ -276,7 +276,7 @@ export function PostForm({ donorId }: { donorId: number }) {
   return (
     <div className="space-y-5">
       {state.ok && mine && (
-        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p role="status" className="rounded-md border border-brand-line bg-brand-soft px-3 py-2 text-sm text-brand-strong">
           Thank you. Your donation is posted and the dispatcher can see it now.
         </p>
       )}
