@@ -125,6 +125,27 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
     });
   }
 
+  const pristine =
+    message === "" &&
+    readyInMin === "0" &&
+    windowMin === "180" &&
+    rows.length === 1 &&
+    !rows[0].description &&
+    !rows[0].quantity &&
+    !rows[0].unit &&
+    !rows[0].estimatedLbs &&
+    rows[0].storageType === "refrigerated" &&
+    rows[0].perishability === "high";
+
+  function clearForm() {
+    setMessage("");
+    setRows([blank()]);
+    setReadyInMin("0");
+    setWindowMin("180");
+    setSuggestionId("");
+    setReading({ kind: "idle" });
+  }
+
   return (
     // Submit through a transition instead of the `action` prop. React resets form controls after an
     // `action` completes, which would make the selects show a value that differs from the item state.
@@ -228,19 +249,33 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
           {props.error}
         </p>
       )}
-      <button type="submit" disabled={props.pending} className="rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
-        {props.pending ? "Posting…" : "Post donation"}
-      </button>
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={props.pending} className="rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
+          {props.pending ? "Posting…" : "Post donation"}
+        </button>
+        <button
+          type="button"
+          onClick={clearForm}
+          disabled={props.pending || pristine}
+          className="rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-50"
+        >
+          Clear form
+        </button>
+      </div>
     </form>
   );
 }
 
 export function PostForm({ donorId }: { donorId: number }) {
   const [state, action, pending] = useActionState(postDonation, initial);
+  // The form keeps what was typed when the donor picker changes, so the result of the last post is shown only
+  // for the donor who made it.
+  const [postedFor, setPostedFor] = useState<number | null>(null);
+  const mine = postedFor === donorId;
 
   return (
     <div className="space-y-5">
-      {state.ok && (
+      {state.ok && mine && (
         <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Thank you. Your donation is posted and the dispatcher can see it now.
         </p>
@@ -250,8 +285,11 @@ export function PostForm({ donorId }: { donorId: number }) {
         key={state.ok ? state.donationId : "draft"}
         donorId={donorId}
         pending={pending}
-        error={state.error}
-        submit={(data) => startTransition(() => action(data))}
+        error={mine ? state.error : undefined}
+        submit={(data) => {
+          setPostedFor(donorId);
+          startTransition(() => action(data));
+        }}
       />
     </div>
   );

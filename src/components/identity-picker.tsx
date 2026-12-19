@@ -10,7 +10,7 @@ export function IdentityPicker(props: { label: string; basePath: string; param: 
       <span>{props.label}</span>
       <select
         value={props.current}
-        onChange={(e) => router.push(`${props.basePath}?${props.param}=${e.target.value}`)}
+        onChange={(e) => router.push(`${props.basePath}?${props.param}=${e.target.value}`, { scroll: false })}
         className="rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm font-medium text-stone-900"
       >
         {props.options.map((o) => (
