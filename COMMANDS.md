@@ -23,6 +23,17 @@ The local database is a SQLite file named `local.db`. It is created by these com
 | `npm run db:seed` | Clears all data, then fills the database with the demo data from `src/db/seed.ts`. Safe to re-run. Dates are relative to the time you run it. |
 | `npm run db:reset` | Runs `db:push`, then `db:seed`. The "make it all fresh" shortcut. |
 
+## Settings (environment variables)
+
+Set these in `.env.local` for local use, or in Vercel for a deployed demo. `.env.example` lists them all. Never commit `.env.local`.
+
+| Name | What it does |
+|---|---|
+| `ANTHROPIC_API_KEY` | Turns on the real AI features. Without it the AI buttons return labeled sample results. |
+| `AI_MODE=sample` | Forces sample results even when a key is set. Free, and safe for a public demo. |
+| `AI_DAILY_LIMIT` | Real AI calls per feature per day (default 100). Past it, sample results are used. |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Use a Turso database instead of `local.db`. Used with `npm run db:reset` and on Vercel. See `docs/DEPLOY.md`. |
+
 ## AI evaluation
 
 These call the Anthropic API, so **each run costs real money** (a full run on the default model is roughly 50 cents). The API key is read from `.env.local`.

@@ -42,7 +42,7 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
     }
     setCopyFailed(false);
     setCopied(true);
-    await recordDraftCopied(result.suggestionId, subject, body);
+    if (!result.sample) await recordDraftCopied(result.suggestionId, subject, body);
   }
 
   return (
@@ -108,7 +108,11 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
               {copied ? "Copied" : "Copy message"}
             </button>
             <p className="text-xs text-stone-500">
-              {copyFailed ? "Couldn't copy automatically. Select the text above and copy it by hand." : "A draft to review. Nothing is sent from here."}
+              {copyFailed
+                ? "Couldn't copy automatically. Select the text above and copy it by hand."
+                : result.sample
+                  ? "Sample draft from a fixed template, not written by the AI. Nothing is sent from here."
+                  : "A draft to review. Nothing is sent from here."}
             </p>
           </div>
         </div>

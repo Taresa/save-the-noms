@@ -89,7 +89,7 @@ function DestinationSuggester(props: {
                   <p className="mt-1 text-stone-700">{s.reason}</p>
                   <button
                     type="button"
-                    onClick={() => props.onPick(String(p.id), String(result.suggestionId))}
+                    onClick={() => props.onPick(String(p.id), result.sample ? "" : String(result.suggestionId))}
                     disabled={chosen}
                     className="mt-1.5 text-sm font-medium text-emerald-800 underline disabled:text-stone-500 disabled:no-underline"
                   >
@@ -100,7 +100,11 @@ function DestinationSuggester(props: {
             })}
           </ol>
           {result.caution && <p className="text-sm text-amber-800">{result.caution}</p>}
-          <p className="text-xs text-stone-500">Suggestions are a starting point. You choose where the food goes.</p>
+          <p className="text-xs text-stone-500">
+            {result.sample
+              ? "Sample ranking from simple rules (distance, room, word matches), not from the AI. You choose where the food goes."
+              : "Suggestions are a starting point. You choose where the food goes."}
+          </p>
         </div>
       )}
     </div>

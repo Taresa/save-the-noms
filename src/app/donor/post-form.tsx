@@ -1,5 +1,6 @@
 "use client";
 
+import { SAMPLE_INTAKE } from "@/lib/ai/intake-sample";
 import { startTransition, useActionState, useState, useTransition } from "react";
 import { postDonation, type PostState } from "./actions";
 import { suggestFromMessage } from "./ai-actions";
@@ -88,7 +89,7 @@ function Items({ rows, setRows }: { rows: Row[]; setRows: (fn: (rs: Row[]) => Ro
   );
 }
 
-type Reading = { kind: "idle" } | { kind: "filled"; questions: string[] } | { kind: "error"; message: string };
+type Reading = { kind: "idle" } | { kind: "filled"; questions: string[]; sample: boolean } | { kind: "error"; message: string };
 
 function DonationFields(props: { donorId: number; pending: boolean; error?: string; submit: (data: FormData) => void }) {
   const [message, setMessage] = useState("");
@@ -119,8 +120,8 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
       );
       setReadyInMin(String(r.readyInMin));
       setWindowMin(String(r.windowMin));
-      setSuggestionId(String(r.suggestionId));
-      setReading({ kind: "filled", questions: r.questions });
+      setSuggestionId(r.sample ? "" : String(r.suggestionId));
+      setReading({ kind: "filled", questions: r.questions, sample: !!r.sample });
     });
   }
 
@@ -160,6 +161,22 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
           </button>
           <span className="text-xs text-stone-500">Automatic, so please check the result.</span>
         </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-stone-600">
+          <span>Try an example:</span>
+          {SAMPLE_INTAKE.map((ex) => (
+            <button
+              key={ex.label}
+              type="button"
+              onClick={() => {
+                setMessage(ex.message);
+                setReading({ kind: "idle" });
+              }}
+              className="rounded-full border border-stone-300 bg-white px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50"
+            >
+              {ex.label}
+            </button>
+          ))}
+        </div>
         {reading.kind === "error" && (
           <p role="alert" className="mt-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-700">
             {reading.message}
@@ -167,7 +184,11 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
         )}
         {reading.kind === "filled" && (
           <div role="status" className="mt-2 space-y-1 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-            <p>I filled in the items below from your message. Please check each one before posting.</p>
+            <p>
+              {reading.sample
+                ? "Sample result for this example message (stored answer, not the AI). Please check each item before posting."
+                : "I filled in the items below from your message. Please check each one before posting."}
+            </p>
             {reading.questions.length > 0 && (
               <ul className="list-disc pl-5 text-emerald-900">
                 {reading.questions.map((q) => (

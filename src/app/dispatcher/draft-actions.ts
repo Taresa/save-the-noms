@@ -5,13 +5,15 @@ import { db, schema } from "@/db";
 import { draftMessage } from "@/lib/ai/draft";
 import { DRAFT_KINDS, type DraftKind } from "@/lib/ai/draft-kinds";
 import { buildDraftFacts } from "@/lib/ai/draft-context";
+import { sampleDraft } from "@/lib/ai/draft-sample";
+import { sampleModeForced } from "@/lib/ai/sample-mode";
 import { loadBoard } from "@/lib/queries";
 
 // Demo app: no authentication. The daily cap is what stops a public demo from running up the API bill.
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT ?? 100);
 
 export type DraftActionResult =
-  | { ok: true; suggestionId: number; subject: string; body: string; warnings: string[]; toLabel: string }
+  | { ok: true; suggestionId: number; subject: string; body: string; warnings: string[]; toLabel: string; sample?: true }
   | { ok: false; error: string };
 
 export async function draftMessageAction(donationId: number, kind: DraftKind): Promise<DraftActionResult> {
@@ -23,18 +25,21 @@ export async function draftMessageAction(donationId: number, kind: DraftKind): P
     .select({ n: sql<number>`count(*)` })
     .from(schema.aiSuggestions)
     .where(and(eq(schema.aiSuggestions.kind, "message"), gte(schema.aiSuggestions.createdAt, since)));
-  if (n >= DAILY_LIMIT) {
-    return { ok: false, error: "Message drafts have reached their limit for today. You can still write the message by hand." };
-  }
+  const sample = sampleModeForced() || n >= DAILY_LIMIT;
 
   const board = await loadBoard();
   const context = buildDraftFacts(board, donationId, kind);
   if (!context.ok) return { ok: false, error: context.error };
 
+  const toLabel = [context.facts.to.name, context.facts.to.organization].filter(Boolean).join(", ") + ` · ${context.facts.to.phone}`;
+  if (sample) {
+    const d = sampleDraft(context.facts);
+    return { ok: true, sample: true, suggestionId: 0, subject: d.subject, body: d.body, warnings: [], toLabel };
+  }
+
   const result = await draftMessage(context.facts);
   if (!result.ok) return { ok: false, error: "Drafts aren't available right now. You can still write the message by hand." };
 
-  const { to } = context.facts;
   const [row] = await db
     .insert(schema.aiSuggestions)
     .values({
@@ -53,7 +58,7 @@ export async function draftMessageAction(donationId: number, kind: DraftKind): P
     subject: result.subject,
     body: result.body,
     warnings: result.warnings,
-    toLabel: [to.name, to.organization].filter(Boolean).join(", ") + ` · ${to.phone}`,
+    toLabel,
   };
 }
 
