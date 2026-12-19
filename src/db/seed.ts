@@ -9,6 +9,7 @@
  * Dates are relative to "now" so the dashboard always looks current. Re-running the seed resets the data.
  */
 import { db, schema } from "./index";
+import { safeByFor } from "../lib/rules";
 
 type Storage = "ambient" | "refrigerated" | "frozen";
 type Perish = "high" | "medium" | "low";
@@ -165,13 +166,11 @@ async function main() {
     vehicleSeed.map(([name, type, capacityLbs, refrigerated, freezer]) => ({ name, type, capacityLbs, refrigerated, freezer })),
   ).returning();
 
-  const safeHours: Record<Perish, number> = { high: 10, medium: 36, low: 120 };
-
   for (const [idx, d] of donationSeed.entries()) {
     const postedAt = now - d.hoursAgo * HOUR;
     const pickupStart = postedAt + 1 * HOUR;
     const pickupEnd = postedAt + 4 * HOUR;
-    const safeBy = postedAt + Math.min(...d.items.map(([, , , , storage, perish]) => safeHours[perish] * (storage === "frozen" ? 2 : 1))) * HOUR;
+    const safeBy = safeByFor(d.items.map(([, , , , storageType, perishability]) => ({ storageType, perishability })), postedAt);
 
     const claimed = d.status !== "posted";
     const claimedAt = claimed ? postedAt + (20 + ((idx * 13) % 70)) * MIN : null;

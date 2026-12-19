@@ -18,6 +18,7 @@ export type DonationView = DonationRow & {
 
 export type Board = {
   donations: DonationView[];
+  donors: Donor[];
   drivers: (Driver & { activePickups: number })[];
   vehicles: (Vehicle & { activePickups: number })[];
   providers: Provider[];
@@ -79,6 +80,7 @@ export async function loadBoard(): Promise<Board> {
 
   return {
     donations: views,
+    donors,
     drivers: drivers.map((d) => ({ ...d, activePickups: active.filter((a) => a.driverId === d.id).length })),
     vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length })),
     // The warehouse is listed first because it is the usual fallback destination.

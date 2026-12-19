@@ -100,7 +100,7 @@ export async function advanceDonation(_prev: ActionState, formData: FormData): P
 
   const expected = to === "picked_up" ? "claimed" : "picked_up";
   if (loaded.donation.status !== expected) return { error: "This donation isn't at the right step for that." };
-  if (to === "delivered" && !loaded.assignment?.foodProviderId) return { error: "Choose where this food is going before marking it delivered." };
+  if (to === "delivered" && !loaded.assignment?.foodProviderId) return { error: "This load has no destination yet. Ask the dispatcher to choose where the food is going." };
 
   const now = new Date();
   await db
