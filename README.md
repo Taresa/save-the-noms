@@ -4,7 +4,7 @@ A food rescue coordination app, built as a portfolio demo. Restaurants and groce
 
 > **Not affiliated.** This is an independent demo. It uses real Spokane-area organization names (Feed Spokane is the model for the context) so it feels grounded, but every contact, phone number, quantity, message and donation is invented. No organization named here takes part in or endorses it.
 
-**Live demo:** not deployed yet. [`docs/DEPLOY.md`](docs/DEPLOY.md) has the steps. Until then, run it locally (below); it takes about two minutes and needs no API key.
+**Live demo: [save-the-noms.vercel.app](https://save-the-noms.vercel.app/)**. It runs in sample mode, so every AI button returns a clearly labeled sample result made by plain code and costs nothing. Anyone can use it, and there is no login, so the (fictional) data may have been changed by earlier visitors. To see the real AI, run it locally with an API key (below). How it was deployed: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ![Dispatcher board: donations ordered by how long the food stays safe, with a detail panel for the selected load](docs/img/dispatcher-board.jpg)
 
