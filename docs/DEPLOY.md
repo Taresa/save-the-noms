@@ -63,6 +63,8 @@ If a page errors, open the deployment's **Logs** in Vercel. The usual causes are
 
 ## 6. Optional: turn on the real AI with a spending guard (You)
 
+The full step-by-step version, including turning it back off, is in [AI-SWITCH.md](AI-SWITCH.md).
+
 Only if you want visitors to see the model. Do both guards:
 
 1. In the Anthropic Console, set a **monthly spend limit** on the key's workspace to an amount you're comfortable losing (for example $5). This is the hard stop.
