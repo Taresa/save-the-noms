@@ -42,7 +42,7 @@ A single shared workspace where a donation moves through one pipeline: **Posted 
 - **Dispatcher:** dashboard of open donations, status pipeline, assign drivers, review AI suggestions.
 - **Driver (mobile-friendly):** see assigned pickups, mark picked up and delivered.
 
-**AI features:**
+**AI features** (what each one does, its guardrails, and its eval status: [AI-FEATURES.md](AI-FEATURES.md)):
 1. **Intake extraction.** Free-text donation messages become structured fields (items, estimated pounds, perishability, pickup window). Staff confirm or edit before it is saved.
 2. **Match suggestions.** Rank recipient food providers for each donation (need, capacity, distance, food type, time to expiry). The dispatcher approves.
 3. **Drafted communications.** Pickup confirmations, delivery notices, driver briefs. A person reviews them before sending.
