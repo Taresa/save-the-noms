@@ -27,7 +27,9 @@ $env:DATABASE_AUTH_TOKEN = "YOUR-TOKEN"
 npm run db:reset
 ```
 
-`db:reset` creates the tables and then loads the seed (12 donors, 11 food providers, 6 drivers, 4 vehicles, 30 donations). Close the terminal afterward so the token isn't left in the session. Expect "Seeded 12 donors..." at the end. If you see an authentication error, the token is wrong or lacks write access.
+`db:reset` creates the tables and then loads the seed (12 donors, 11 food providers, 6 drivers, 4 vehicles, 30 donations). Close the terminal afterward so the token isn't left in the session.
+
+**Easier for every later refresh:** put the two values in a file called `.env.turso` in the project folder (it is git-ignored, so it stays on your computer) and run `npm run db:reset:live`. It reads the file, shows which database it is about to erase, and waits for you to type `RESET`. Use this instead of pasting the token into a terminal. Don't put these values in `.env.local`: the app reads that file in `npm run dev`, which would point your practice runs at the live data. Expect "Seeded 12 donors..." at the end. If you see an authentication error, the token is wrong or lacks write access.
 
 ## 3. Put the code on GitHub (You)
 
@@ -73,7 +75,7 @@ Note the cap counts real AI calls stored in the database, over a rolling 24 hour
 ## Things to know before sharing the link
 
 - **Anyone can change the data.** There's no login, by design (a role switcher stands in). Visitors can claim donations, assign drivers and post new ones. The data is fictional, but it will drift and get messy.
-- **The demo data goes stale.** Times in the seed are relative to when it was loaded, so "safe for 5 hours" slowly turns into "overdue". To reset to a fresh, current state, repeat step 2 (this wipes all data and reseeds). Do it right before sharing the link or showing it to someone.
+- **The demo data goes stale.** Times in the seed are relative to when it was loaded, so "safe for 5 hours" slowly turns into "overdue". To reset to a fresh, current state, run `npm run db:reset:live` (or repeat step 2). This wipes all data and reseeds. Do it right before sharing the link or showing it to someone.
 - **Real names, fictional everything else.** The data uses real Spokane-area organization names with invented contacts, quantities and events, and the disclaimer says the demo isn't affiliated with or endorsed by any of them. Keep that disclaimer.
 - **Nothing is sent.** Drafted messages are copy-out only. No email, text or notification leaves the app.
 
