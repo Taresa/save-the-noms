@@ -1,0 +1,92 @@
+# Save the Noms
+
+A food rescue coordination app, built as a portfolio demo. Restaurants and grocers post surplus food, a dispatcher matches each load to a driver and a destination before it spoils, and the driver sees what to pick up and where to take it. AI handles the repetitive parts. A person makes every decision.
+
+> **Not affiliated.** This is an independent demo. It uses real Spokane-area organization names (Feed Spokane is the model for the context) so it feels grounded, but every contact, phone number, quantity, message and donation is invented. No organization named here takes part in or endorses it.
+
+**Live demo:** not deployed yet. [`docs/DEPLOY.md`](docs/DEPLOY.md) has the steps. Until then, run it locally (below); it takes about two minutes and needs no API key.
+
+![Dispatcher board: donations ordered by how long the food stays safe, with a detail panel for the selected load](docs/img/dispatcher-board.jpg)
+
+## The problem
+
+Food rescue coordination is manual. Donors, drivers and recipient organizations are connected by phone calls and texts, and every pickup depends on someone relaying details by hand. That is slow for a small staff, and it delays perishable food reaching the places that need it. (The workflow in this project is inferred from public information, not observed; [`docs/PRODUCT.md`](docs/PRODUCT.md) says so.)
+
+## What it does
+
+One pipeline, **Posted → Claimed → Picked up → Delivered**, with a screen for each person who touches it. There is no login; a role switcher stands in for one.
+
+- **Donor:** post surplus food in plain words or a form.
+- **Dispatcher:** an urgency-sorted board, with claim and assign checks done in code (food handler card, box-truck qualification, vehicle capacity, cold storage), destinations, and one-click status changes.
+- **Driver:** a mobile-first view of assigned pickups.
+
+## Three AI features, each with a person in charge
+
+| Feature | The model's job | Who decides |
+|---|---|---|
+| **Intake reader** | Turn a message like "Canceled party of 40, about 6 trays of chicken alfredo, ready now" into items, weights, storage and spoilage, flagging what it isn't sure about | The donor checks every field before posting |
+| **Destination suggestions** | Rank up to three destinations and say why (time left, stated need, room, distance) | The dispatcher chooses |
+| **Drafted messages** | Write a pickup confirmation, a delivery notice and a driver brief from the facts on file | The dispatcher edits and copies; nothing is sent |
+
+![Intake reader filling in a form from a message, with flagged items and questions to confirm](docs/img/donor-intake.jpg)
+
+![A drafted delivery notice in the dispatcher panel, with an editable subject and body and a Copy button](docs/img/draft-message.jpg)
+
+### How the AI is kept honest
+
+- **Code enforces the rules; the model ranks or writes.** Which destinations can hold the food at the right temperature, whether a driver or vehicle is allowed, the prepared-food rule, safe-by times, distances and capacity math are all ordinary code. The model never sees an option the rules already ruled out.
+- **Safe direction.** When the intake reader is unsure about temperature or spoilage, it picks the colder, more perishable answer and lowers its confidence. The eval counts errors in the unsafe direction separately.
+- **Checked after it writes.** Drafts are checked against the data: key facts present, subject short, and no phone number that isn't a contact on file. Problems show as warnings and are never fixed silently.
+- **Untrusted text is data.** Donor messages and notes are passed as data with instructions to ignore any commands inside them. Every eval includes a planted instruction.
+- **Every suggestion is logged** with what the person did with it (accepted or edited), which is the raw material for an acceptance-rate metric.
+- **A daily cap** on real AI calls keeps a public demo from running up a bill.
+
+### Evaluated, with the limits stated
+
+Each feature has a hand-labeled test set and a runnable harness (`npm run eval:intake`, `eval:match`, `eval:draft`). Results are small, single runs scored against one person's answer key, and the reports say so.
+
+| Feature | Test cases | Opus 5.5 | Haiku 5.5 (about 40× cheaper) |
+|---|---|---|---|
+| Intake | 57 | 88% on the first 32; 29/31 on three fresh held-out sets after prompt fixes | 78% on the first 32, 91% after fixes (but it overcorrects) |
+| Matching | 25 (15 baseline, 10 written to be hard) | 15/15 and 10/10 | 23/25, same two misses every run |
+| Drafted messages | 21 | 21/21 | 21/21 |
+
+A perfect score on a small set mostly shows the set is easy, not that the problem is solved. For example, the matching set was too easy for Opus, so a harder one was written. Some labels were wrong and were fixed after seeing a run; each report notes where. Details: [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md) and the summaries in [`docs/eval/`](docs/eval/).
+
+### Runs without an API key
+
+With no key (or `AI_MODE=sample`, or once the daily cap is reached), every AI button still works. It returns a result made by plain code (rule-based ranking, template drafts, three built-in example messages for intake) and labels it as a sample. Sample results are never logged as AI suggestions.
+
+## Run it locally
+
+You need Node.js 20 or newer.
+
+```bash
+npm install
+npm run db:reset      # creates local.db and loads the demo data; rerun any time for a clean slate
+npm run dev           # http://localhost:3000
+```
+
+That's enough to use everything in sample mode. To use the real AI, copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY`. Each AI click then costs about a cent on the default model. `COMMANDS.md` lists every command and setting.
+
+The demo data: 12 donors, 11 food providers (including the warehouse), 6 drivers, 4 vehicles and 30 donations, with times relative to when you load it.
+
+## Built with
+
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Drizzle ORM with libSQL (a local SQLite file, or Turso for a deployed demo), the Anthropic SDK with Zod-validated structured output, and `tsx` for scripts and evals.
+
+## Docs
+
+| | |
+|---|---|
+| [`docs/PRODUCT.md`](docs/PRODUCT.md) | Problem, users, scope, principles, non-goals |
+| [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md) | What each AI feature is given, returns, what code decides instead, and how it's tested |
+| [`docs/eval/`](docs/eval/) | Eval reports and summaries |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Putting the demo online (Vercel and Turso) |
+| [`ROADMAP.md`](ROADMAP.md) | Ideas for later: routing, vehicle capacity, volunteer coordination, destination confirmation |
+| [`COMMANDS.md`](COMMANDS.md) | Commands and settings |
+| [`docs/HANDOFF.md`](docs/HANDOFF.md) | State of the project for whoever works on it next |
+
+## What it is not
+
+A demo, not a production system. There is no authentication, nothing is sent (messages are drafts to copy), distances are straight-line, and the matcher doesn't know whether a destination is open right now. The roadmap covers what a real version would need first.

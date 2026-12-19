@@ -1,0 +1,118 @@
+import { sql } from "drizzle-orm";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+// Shared value sets. Kept as const arrays so the UI and AI output validation can reuse them.
+export const DONOR_TYPES = ["restaurant", "grocer", "caterer", "hotel", "wholesaler", "farm", "event_center"] as const;
+export const PROVIDER_TYPES = ["warehouse", "food_bank", "meal_site", "shelter", "senior_services", "community_org"] as const;
+export const VEHICLE_TYPES = ["van", "box_truck"] as const;
+export const STORAGE_TYPES = ["ambient", "refrigerated", "frozen"] as const;
+export const PERISHABILITY = ["high", "medium", "low"] as const;
+export const DONATION_STATUSES = ["posted", "claimed", "picked_up", "delivered"] as const;
+export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
+export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
+
+const createdAt = () => integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`);
+
+export const donors = sqliteTable("donors", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  type: text("type", { enum: DONOR_TYPES }).notNull(),
+  area: text("area").notNull(), // neighborhood or city, e.g. "South Hill"
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  contactName: text("contact_name").notNull(),
+  contactPhone: text("contact_phone").notNull(),
+  contactEmail: text("contact_email").notNull(),
+  notes: text("notes"),
+  createdAt: createdAt(),
+});
+
+export const foodProviders = sqliteTable("food_providers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  type: text("type", { enum: PROVIDER_TYPES }).notNull(),
+  area: text("area").notNull(),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  contactName: text("contact_name").notNull(),
+  contactRole: text("contact_role"),
+  contactPhone: text("contact_phone").notNull(),
+  contactEmail: text("contact_email").notNull(),
+  weeklyCapacityLbs: integer("weekly_capacity_lbs").notNull(),
+  acceptsPrepared: integer("accepts_prepared", { mode: "boolean" }).notNull().default(false),
+  hasRefrigeration: integer("has_refrigeration", { mode: "boolean" }).notNull().default(false),
+  hasFreezer: integer("has_freezer", { mode: "boolean" }).notNull().default(false),
+  needProfile: text("need_profile"), // free text, e.g. "Short on produce and protein"
+  createdAt: createdAt(),
+});
+
+export const drivers = sqliteTable("drivers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull(),
+  foodHandlerCard: integer("food_handler_card", { mode: "boolean" }).notNull().default(false),
+  boxTruckQualified: integer("box_truck_qualified", { mode: "boolean" }).notNull().default(false),
+  availability: text("availability"),
+  createdAt: createdAt(),
+});
+
+// Vehicles belong to the organization, not to drivers.
+export const vehicles = sqliteTable("vehicles", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  type: text("type", { enum: VEHICLE_TYPES }).notNull(),
+  capacityLbs: integer("capacity_lbs").notNull(),
+  refrigerated: integer("refrigerated", { mode: "boolean" }).notNull().default(false),
+  freezer: integer("freezer", { mode: "boolean" }).notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const donations = sqliteTable("donations", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  donorId: integer("donor_id").notNull().references(() => donors.id),
+  rawMessage: text("raw_message"), // the donor's original words, when posted as free text
+  status: text("status", { enum: DONATION_STATUSES }).notNull().default("posted"),
+  pickupStart: integer("pickup_start", { mode: "timestamp_ms" }).notNull(),
+  pickupEnd: integer("pickup_end", { mode: "timestamp_ms" }).notNull(),
+  safeBy: integer("safe_by", { mode: "timestamp_ms" }).notNull(), // food should be delivered before this
+  postedAt: integer("posted_at", { mode: "timestamp_ms" }).notNull(),
+  claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
+  pickedUpAt: integer("picked_up_at", { mode: "timestamp_ms" }),
+  deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
+});
+
+export const donationItems = sqliteTable("donation_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  donationId: integer("donation_id").notNull().references(() => donations.id),
+  description: text("description").notNull(),
+  quantity: real("quantity").notNull(),
+  unit: text("unit").notNull(), // "trays", "lbs", "cases", ...
+  estimatedLbs: real("estimated_lbs").notNull(),
+  storageType: text("storage_type", { enum: STORAGE_TYPES }).notNull(),
+  perishability: text("perishability", { enum: PERISHABILITY }).notNull(),
+});
+
+// Links a donation to the people and equipment doing the work. Provider is set once matched.
+export const assignments = sqliteTable("assignments", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  donationId: integer("donation_id").notNull().references(() => donations.id),
+  driverId: integer("driver_id").references(() => drivers.id),
+  vehicleId: integer("vehicle_id").references(() => vehicles.id),
+  foodProviderId: integer("food_provider_id").references(() => foodProviders.id),
+  createdAt: createdAt(),
+});
+
+// Every AI proposal and what the human did with it. Feeds the acceptance-rate metric.
+export const aiSuggestions = sqliteTable("ai_suggestions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  kind: text("kind", { enum: SUGGESTION_KINDS }).notNull(),
+  donationId: integer("donation_id").references(() => donations.id),
+  input: text("input", { mode: "json" }),
+  output: text("output", { mode: "json" }).notNull(),
+  confidence: real("confidence"),
+  decision: text("decision", { enum: SUGGESTION_DECISIONS }).notNull().default("pending"),
+  finalOutput: text("final_output", { mode: "json" }), // what was actually used, if edited
+  createdAt: createdAt(),
+  decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+});
