@@ -9,6 +9,8 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 |---|---|---|
 | Donors indicate **storage requirement**: ambient, refrigerated, or frozen | Food safety, and decides which vehicles can carry it | idea |
 | Capture **temperature handling notes** (hot-held, cooled, time out of temperature) | Prepared food has strict safe windows | idea |
+| Donors specify **packaging configuration**: palletized or loose, plus container type (cases, totes, trays, bulk bins) | Tells dispatch whether a forklift, pallet jack, or extra hands are needed, and what vehicle fits | idea |
+| Capture **loading details** (dock vs. curbside, forklift available, number of pallets) | Prevents surprises at pickup and feeds vehicle capacity planning | idea |
 
 ## Vehicles and capacity
 | Idea | Why it matters | Status |
