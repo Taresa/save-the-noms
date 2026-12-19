@@ -36,6 +36,11 @@ function Pickup({ d, now }: { d: DonationView; now: number }) {
         <p className="text-sm text-muted">
           {pickedUp ? (provider ? provider.area : "Check with the dispatcher") : d.donor.area} · {formatLbs(d.totalLbs)} · {STORAGE_LABEL[d.storage]}
         </p>
+        {pickedUp && (
+          <p className="text-sm text-ink-soft">
+            From {d.donor.name} · {d.donor.area}
+          </p>
+        )}
         <p className={`mt-1 text-sm font-medium ${tone}`}>{left <= 0 ? "Past its safe-by time" : `Food is safe for ${formatDuration(left)}`}</p>
       </div>
 

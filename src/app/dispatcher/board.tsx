@@ -86,6 +86,14 @@ function Row({ d, selected, now }: { d: DonationView; selected: boolean; now: nu
         <span>· {d.donor.area}</span>
         {d.assignment?.driver && <span>· {d.assignment.driver.name}</span>}
       </div>
+      {d.status === "picked_up" &&
+        (d.assignment?.provider ? (
+          <p className="mt-2 text-sm text-ink-soft">
+            On the way to <span className="font-medium text-ink">{d.assignment.provider.name}</span> · {d.assignment.provider.area}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm font-medium text-amber-800">On the way, but no destination chosen yet</p>
+        ))}
     </Link>
   );
 }
