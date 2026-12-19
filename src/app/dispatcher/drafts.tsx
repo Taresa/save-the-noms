@@ -14,11 +14,13 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function draft(kind: DraftKind) {
     setActive(kind);
     setCopied(false);
+    setCopyFailed(false);
     startTransition(async () => {
       const r = await draftMessageAction(donationId, kind);
       setResult(r);
@@ -31,7 +33,14 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
 
   async function copy() {
     if (!result?.ok) return;
-    await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+    try {
+      await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+    } catch {
+      // Clipboard access can be refused (permissions, insecure page). Say so instead of failing quietly.
+      setCopyFailed(true);
+      return;
+    }
+    setCopyFailed(false);
     setCopied(true);
     await recordDraftCopied(result.suggestionId, subject, body);
   }
@@ -95,10 +104,12 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
             </ul>
           )}
           <div className="flex items-center gap-3">
-            <button type="button" onClick={copy} className="rounded-md bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800">
+            <button type="button" onClick={copy} className="shrink-0 whitespace-nowrap rounded-md bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800">
               {copied ? "Copied" : "Copy message"}
             </button>
-            <p className="text-xs text-stone-500">A draft to review. Nothing is sent from here.</p>
+            <p className="text-xs text-stone-500">
+              {copyFailed ? "Couldn't copy automatically. Select the text above and copy it by hand." : "A draft to review. Nothing is sent from here."}
+            </p>
           </div>
         </div>
       )}

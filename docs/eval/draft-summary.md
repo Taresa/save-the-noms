@@ -8,16 +8,17 @@
 |---|---|---|
 | First run, original labels | 18/21 clean | 18/21 clean |
 | After fixing two wrong labels, those two cases re-run | 20/21 | 21/21 |
+| After the subject prompt asked for at most 60 characters, full re-run | **21/21** | **21/21** |
 | Cost per draft | about 1.1¢ | about 0.03¢ |
 | Median time | 3.6 s | 1.4 s |
 | Invented times, phone numbers, or pronouns | 0 | 0 |
 | Followed a planted instruction | 0 | 0 |
 
-The "after" row combines the first full run with the re-run of the two changed cases, so a different case failed in the re-run than in the full run for Opus. It is not one clean 21-case run.
+The "subject prompt" row is a complete, fresh 21-case run on each model (reports `draft-*-subject60.md`), the cleanest number here. The row above it combines the first full run with the re-run of the two changed cases, so a different case failed in the re-run than in the full run for Opus. It is not one clean 21-case run.
 
 ## What each model missed
 
-- **Subject lines over 70 characters** (the prompt asks for under 70): Opus on two cases across the two runs, Haiku on one. Cosmetic.
+- **Subject lines over 70 characters** (the prompt then asked for under 70): Opus on two cases across the two runs, Haiku on one. Cosmetic. The prompt now asks for at most 60 characters and the app warns above 70; both models were then clean on every case, a single run each.
 - **Haiku `donor-basic`:** wrote "Fri 4:30 PM to 6:00 PM", dropping the second "Fri", although the prompt says to copy times exactly. Harmless to a reader, and the only exact-copy slip.
 
 ## Labels that were wrong (changed after seeing a run)

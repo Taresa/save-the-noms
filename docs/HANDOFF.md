@@ -26,7 +26,7 @@ Branch `init-git-repo` (main branch is `main`). All work is committed as of the 
 - A real README (still the create-next-app default).
 - Deployment, a no-API-key demo mode, a demo recording, the impact summary.
 
-**Drafted messages, in brief:** pickup confirmation to the donor, delivery notice to the destination, driver brief. Code gathers and formats the facts (`draft-context.ts`), the model writes (`draft.ts`), code checks the result (facts present, subject at most 70 characters, no phone number that isn't on file) and shows warnings. Dispatcher edits and copies; nothing is sent. Logged as `message` in `ai_suggestions`. Env var `DRAFT_MODEL`.
+**Drafted messages, in brief** (checked in a real browser on 2026-12-18: draft, edit, copy, logging as accepted, disabled delivery-notice button without a destination): pickup confirmation to the donor, delivery notice to the destination, driver brief. Code gathers and formats the facts (`draft-context.ts`), the model writes (`draft.ts`), code checks the result (facts present, subject at most 70 characters, no phone number that isn't on file) and shows warnings. Dispatcher edits and copies; nothing is sent. Logged as `message` in `ai_suggestions`. Env var `DRAFT_MODEL`.
 
 ## Run it
 
@@ -80,13 +80,13 @@ Suggested order; the owner chooses.
 2. **README**: pitch, live link, screenshots or GIF, disclaimer, link to `AI-FEATURES.md` and the eval summaries.
 3. **Deploy**: Vercel plus Turso. Set `AI_DAILY_LIMIT` low for a public demo. Decide what the demo does with no key or when the cap is hit (a canned no-key mode is promised in PRODUCT.md but not built).
 4. **Demo recording** and an impact summary (pounds rescued, time to claim; simulated).
-5. Optional: dispatcher stat for AI acceptance rate (the data is already logged); run Opus on all intake cases; compute total weight in code from quantity times weight-per-unit (only matters if Haiku becomes the default for intake); look at the drafts panel in a browser (only checked through scripts so far).
+5. Optional: dispatcher stat for AI acceptance rate (the data is already logged); run Opus on all intake cases; compute total weight in code from quantity times weight-per-unit (only matters if Haiku becomes the default for intake); polish: a vehicle name that already contains parentheses produces "Van 1 (refrigerated))" style double parentheses in drafts.
 
 `ROADMAP.md` holds the owner's longer list of future ideas (vehicle capacity, routing, volunteer coordination, provider wish lists, destination confirmation, intelligence). Add to it when the owner floats an idea rather than letting it get lost.
 
 ## Working agreements with the owner
 
-- Ask before any paid API run, and say the estimated cost first. **After every paid run, report the running total spent today** (the owner asked for this). Known spend: about $1.55 on intake and match evals in an earlier session, then about $0.33 on drafted messages (five live drafts, one fix re-run, both evals, one 2-case re-run). Costs are estimated from token counts and listed prices. (One earlier small verification ran without asking and was flagged afterward.)
+- Ask before any paid API run, and say the estimated cost first. **After every paid run, report the running total spent today** (the owner asked for this). Known spend: about $1.55 on intake and match evals in an earlier session, then about $0.33 on drafted messages (five live drafts, one fix re-run, both evals, one 2-case re-run), then about $0.28 (subject-prompt change: both full evals $0.243, three live drafts in the browser about $0.035). Total on 2026-12-18: about $2.16. Costs are estimated from token counts and listed prices. (One earlier small verification ran without asking and was flagged afterward.)
 - Commit only when asked. The owner often says "commit this" together with the next task.
 - Explain terms like "lint" when asked; the owner is a product manager, not a full-time engineer. Plain language, concrete next options, recommendation first.
 - Report evals honestly: say when a result is only a small single run, and say when a label might be wrong.
