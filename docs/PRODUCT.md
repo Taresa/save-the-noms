@@ -1,6 +1,6 @@
 # Save the Noms: Product Doc
 
-> **Status:** Draft v0.1. A demo and portfolio project. Feed Spokane is used as a realistic context. This project is not affiliated with or endorsed by Feed Spokane. All data in the app is fictional.
+> **Status:** Draft v0.1. A demo and portfolio project. Feed Spokane is used as a realistic context. This project is not affiliated with or endorsed by Feed Spokane or any organization named in it. The demo data uses real Spokane-area organization names for realism, but all contacts, quantities, messages, and donation events are invented.
 
 ## 1. Problem
 
@@ -75,7 +75,7 @@ Real authentication, real notifications (email/SMS), route optimization, payment
 | Wrong perishability or quantity extracted, leading to unsafe or misrouted food | Human confirmation, confidence flags, conservative defaults |
 | Over-trusting AI matches | Show reasoning and require dispatcher approval |
 | Model or API outage | Manual path and a fallback mode |
-| Misrepresenting a real organization | Clear disclaimer, fictional data only |
+| Implying a real organization took part in or endorsed the demo | Visible disclaimer in the app and README; names only, with all other details invented; no real contacts or addresses |
 
 ## 9. Evaluation plan
 
