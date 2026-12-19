@@ -17,8 +17,8 @@ function storageOk(c: { refrigerated?: boolean; freezer?: boolean; hasRefrigerat
   return need === "frozen" ? freezer : need === "refrigerated" ? fridge || freezer : true;
 }
 
-const field = "w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900 disabled:bg-stone-100";
-const primary = "rounded-md bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50";
+const field = "w-full rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm text-ink disabled:bg-sunken";
+const primary = "rounded-md bg-brand px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-strong disabled:opacity-50";
 
 function Message({ state }: { state: ActionState }) {
   if (!state.error) return null;
@@ -35,8 +35,8 @@ function providerLabel(p: ProviderOption, need: Storage) {
 }
 
 const FIT_STYLE = {
-  strong: "bg-emerald-100 text-emerald-900",
-  reasonable: "bg-stone-100 text-stone-700",
+  strong: "bg-brand-soft text-brand-strong",
+  reasonable: "bg-sunken text-ink-soft",
   weak: "bg-amber-100 text-amber-900",
 } as const;
 
@@ -66,11 +66,11 @@ function DestinationSuggester(props: {
         type="button"
         onClick={ask}
         disabled={pending}
-        className="rounded-md border border-emerald-700 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+        className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50"
       >
         {pending ? "Thinking…" : result?.ok ? "Suggest again" : "Suggest destinations"}
       </button>
-      {result && !result.ok && <p className="text-sm text-stone-600">{result.error}</p>}
+      {result && !result.ok && <p className="text-sm text-muted">{result.error}</p>}
       {result?.ok && (
         <div className="space-y-2">
           <ol className="space-y-2">
@@ -79,19 +79,19 @@ function DestinationSuggester(props: {
               if (!p) return null;
               const chosen = props.chosenId === String(p.id);
               return (
-                <li key={p.id} className="rounded-md border border-stone-200 bg-stone-50 p-2.5 text-sm">
+                <li key={p.id} className="rounded-md border border-line bg-canvas p-2.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium text-stone-900">
-                      {i + 1}. {p.name} <span className="font-normal text-stone-500">({p.area})</span>
+                    <p className="font-medium text-ink">
+                      {i + 1}. {p.name} <span className="font-normal text-muted">({p.area})</span>
                     </p>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${FIT_STYLE[s.fit]}`}>{s.fit}</span>
                   </div>
-                  <p className="mt-1 text-stone-700">{s.reason}</p>
+                  <p className="mt-1 text-ink-soft">{s.reason}</p>
                   <button
                     type="button"
                     onClick={() => props.onPick(String(p.id), result.sample ? "" : String(result.suggestionId))}
                     disabled={chosen}
-                    className="mt-1.5 text-sm font-medium text-emerald-800 underline disabled:text-stone-500 disabled:no-underline"
+                    className="mt-1.5 text-sm font-medium text-brand-strong underline disabled:text-muted disabled:no-underline"
                   >
                     {chosen ? "Selected" : "Use this"}
                   </button>
@@ -100,7 +100,7 @@ function DestinationSuggester(props: {
             })}
           </ol>
           {result.caution && <p className="text-sm text-amber-800">{result.caution}</p>}
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-muted">
             {result.sample
               ? "Sample ranking from simple rules (distance, room, word matches), not from the AI. You choose where the food goes."
               : "Suggestions are a starting point. You choose where the food goes."}
@@ -134,7 +134,7 @@ export function ClaimForm(props: {
     <form action={action} className="space-y-3">
       <input type="hidden" name="donationId" value={props.donationId} />
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-stone-700">Driver</span>
+        <span className="mb-1 block font-medium text-ink-soft">Driver</span>
         <select name="driverId" required value={driverId} onChange={(e) => setDriverId(e.target.value)} className={field}>
           <option value="">Choose a driver…</option>
           {props.drivers.map((d) => (
@@ -145,7 +145,7 @@ export function ClaimForm(props: {
         </select>
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-stone-700">Vehicle</span>
+        <span className="mb-1 block font-medium text-ink-soft">Vehicle</span>
         <select name="vehicleId" required value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} className={field}>
           <option value="">Choose a vehicle…</option>
           {props.vehicles.map((v) => {
@@ -161,8 +161,8 @@ export function ClaimForm(props: {
         </select>
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-stone-700">
-          Destination <span className="font-normal text-stone-500">(optional; set it any time before delivery)</span>
+        <span className="mb-1 block font-medium text-ink-soft">
+          Destination <span className="font-normal text-muted">(optional; set it any time before delivery)</span>
         </span>
         <select name="providerId" value={providerId} onChange={(e) => setProviderId(e.target.value)} className={field}>
           <option value="">Not chosen yet</option>
@@ -200,7 +200,7 @@ export function ProviderForm(props: { donationId: number; storage: Storage; prov
     <form action={action} className="space-y-3">
       <input type="hidden" name="donationId" value={props.donationId} />
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-stone-700">Destination</span>
+        <span className="mb-1 block font-medium text-ink-soft">Destination</span>
         <select name="providerId" required value={providerId} onChange={(e) => setProviderId(e.target.value)} className={field}>
           <option value="">Choose a food provider…</option>
           {props.providers.map((p) => (
@@ -221,7 +221,7 @@ export function ProviderForm(props: { donationId: number; storage: Storage; prov
         }}
       />
       <Message state={state} />
-      <button type="submit" disabled={pending} className="rounded-md border border-stone-300 bg-white px-3.5 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-50">
+      <button type="submit" disabled={pending} className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">
         {pending ? "Saving…" : props.currentId ? "Change destination" : "Set destination"}
       </button>
     </form>

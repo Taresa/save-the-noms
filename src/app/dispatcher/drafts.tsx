@@ -46,8 +46,8 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
   }
 
   return (
-    <section className="space-y-2 border-t border-stone-100 pt-4">
-      <h3 className="text-sm font-semibold text-stone-800">Draft a message</h3>
+    <section className="space-y-2 border-t border-line pt-4">
+      <h3 className="text-sm font-semibold text-ink">Draft a message</h3>
       <div className="flex flex-wrap gap-2">
         {DRAFT_KINDS.map((k) => {
           const blocked = k === "destination_delivery" && !hasDestination;
@@ -59,7 +59,7 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
               disabled={pending || blocked}
               title={blocked ? "Choose a destination first" : undefined}
               className={`rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${
-                active === k ? "border-emerald-700 bg-emerald-50 text-emerald-900" : "border-stone-300 bg-white text-stone-800 hover:bg-stone-50"
+                active === k ? "border-brand bg-brand-soft text-brand-strong" : "border-line-strong bg-surface text-ink hover:bg-canvas"
               }`}
             >
               {DRAFT_LABEL[k]}
@@ -68,11 +68,11 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
         })}
       </div>
 
-      {pending && <p className="text-sm text-stone-600">Drafting…</p>}
-      {!pending && result && !result.ok && <p className="text-sm text-stone-600">{result.error}</p>}
+      {pending && <p className="text-sm text-muted">Drafting…</p>}
+      {!pending && result && !result.ok && <p className="text-sm text-muted">{result.error}</p>}
       {!pending && result?.ok && (
         <div className="space-y-2">
-          <p className="text-xs text-stone-500">To: {result.toLabel}</p>
+          <p className="text-xs text-muted">To: {result.toLabel}</p>
           <label className="block text-sm">
             <span className="sr-only">Subject</span>
             <input
@@ -81,7 +81,7 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
                 setSubject(e.target.value);
                 setCopied(false);
               }}
-              className="w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm font-medium text-stone-900"
+              className="w-full rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm font-medium text-ink"
             />
           </label>
           <label className="block text-sm">
@@ -93,7 +93,7 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
                 setCopied(false);
               }}
               rows={10}
-              className="w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-900"
+              className="w-full rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm text-ink"
             />
           </label>
           {result.warnings.length > 0 && (
@@ -104,10 +104,10 @@ export function MessageDrafts({ donationId, hasDestination }: { donationId: numb
             </ul>
           )}
           <div className="flex items-center gap-3">
-            <button type="button" onClick={copy} className="shrink-0 whitespace-nowrap rounded-md bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800">
+            <button type="button" onClick={copy} className="shrink-0 whitespace-nowrap rounded-md bg-brand px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-strong">
               {copied ? "Copied" : "Copy message"}
             </button>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-muted">
               {copyFailed
                 ? "Couldn't copy automatically. Select the text above and copy it by hand."
                 : result.sample

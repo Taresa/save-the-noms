@@ -9,11 +9,11 @@ const URGENCY_STYLE: Record<Urgency, string> = {
   overdue: "bg-red-100 text-red-800",
   critical: "bg-red-50 text-red-700",
   soon: "bg-amber-50 text-amber-800",
-  ok: "bg-stone-100 text-stone-600",
+  ok: "bg-sunken text-muted",
 };
 
 const STORAGE_STYLE = {
-  ambient: "bg-stone-100 text-stone-700",
+  ambient: "bg-sunken text-ink-soft",
   refrigerated: "bg-sky-50 text-sky-800",
   frozen: "bg-indigo-50 text-indigo-800",
 } as const;
@@ -24,7 +24,7 @@ function Chip({ className, children }: { className: string; children: React.Reac
 
 function SafeBy({ d, now }: { d: DonationView; now: number }) {
   if (d.status === "delivered") {
-    return <Chip className="bg-emerald-50 text-emerald-800">Delivered in {formatDuration(d.deliveredAt!.getTime() - d.postedAt.getTime())}</Chip>;
+    return <Chip className="bg-brand-soft text-brand-strong">Delivered in {formatDuration(d.deliveredAt!.getTime() - d.postedAt.getTime())}</Chip>;
   }
   const left = d.safeBy.getTime() - now;
   const u = urgency(d.safeBy, now);
@@ -54,10 +54,10 @@ function Stats({ board, now }: { board: Board; now: number }) {
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {stats.map((s) => (
-        <div key={s.label} className="rounded-lg border border-stone-200 bg-white px-4 py-3">
-          <dt className="text-xs font-medium text-stone-500">{s.label}</dt>
-          <dd className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">{s.value}</dd>
-          <dd className="text-xs text-stone-500">{s.sub}</dd>
+        <div key={s.label} className="rounded-card border border-line bg-surface px-4 py-3">
+          <dt className="text-xs font-medium text-muted">{s.label}</dt>
+          <dd className="mt-1 text-2xl font-semibold tracking-tight text-ink">{s.value}</dd>
+          <dd className="text-xs text-muted">{s.sub}</dd>
         </div>
       ))}
     </dl>
@@ -71,16 +71,16 @@ function Row({ d, selected, now }: { d: DonationView; selected: boolean; now: nu
       href={`/dispatcher?donation=${d.id}`}
       scroll={false}
       aria-current={selected ? "true" : undefined}
-      className={`block rounded-lg border px-4 py-3 transition-colors ${selected ? "border-emerald-600 bg-emerald-50/50" : "border-stone-200 bg-white hover:border-stone-300"}`}
+      className={`block rounded-card border px-4 py-3 transition-colors ${selected ? "border-brand bg-brand-soft/50" : "border-line bg-surface hover:border-line-strong"}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-medium text-stone-900">{d.donor.name}</p>
-          <p className="truncate text-sm text-stone-600">{summary}</p>
+          <p className="truncate font-medium text-ink">{d.donor.name}</p>
+          <p className="truncate text-sm text-muted">{summary}</p>
         </div>
         <SafeBy d={d} now={now} />
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-stone-500">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
         <span>{formatLbs(d.totalLbs)}</span>
         <Chip className={STORAGE_STYLE[d.storage]}>{STORAGE_LABEL[d.storage]}</Chip>
         <span>· {d.donor.area}</span>
@@ -95,16 +95,16 @@ function Group({ title, hint, rows, selectedId, now, limit }: { title: string; h
   const shown = limit ? rows.slice(0, limit) : rows;
   return (
     <section>
-      <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-stone-800">
-        {title} <span className="font-normal text-stone-500">{rows.length}</span>
-        {hint && <span className="ml-auto text-xs font-normal text-stone-500">{hint}</span>}
+      <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-ink">
+        {title} <span className="font-normal text-muted">{rows.length}</span>
+        {hint && <span className="ml-auto text-xs font-normal text-muted">{hint}</span>}
       </h2>
       <div className="space-y-2">
         {shown.map((d) => (
           <Row key={d.id} d={d} selected={d.id === selectedId} now={now} />
         ))}
       </div>
-      {limit && rows.length > limit && <p className="mt-2 text-xs text-stone-500">Showing the {limit} most recent of {rows.length}.</p>}
+      {limit && rows.length > limit && <p className="mt-2 text-xs text-muted">Showing the {limit} most recent of {rows.length}.</p>}
     </section>
   );
 }
@@ -119,30 +119,30 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
   ] as const;
 
   return (
-    <aside className="space-y-5 rounded-lg border border-stone-200 bg-white p-5 lg:sticky lg:top-4">
+    <aside className="space-y-5 rounded-card border border-line bg-surface p-5 lg:sticky lg:top-4">
       <header>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-stone-900">{d.donor.name}</h2>
-            <p className="text-sm text-stone-600">{d.donor.area} · {formatLbs(d.totalLbs)} · {STORAGE_LABEL[d.storage]}</p>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">{d.donor.name}</h2>
+            <p className="text-sm text-muted">{d.donor.area} · {formatLbs(d.totalLbs)} · {STORAGE_LABEL[d.storage]}</p>
           </div>
-          <Chip className="bg-stone-100 text-stone-700">{STATUS_LABEL[d.status]}</Chip>
+          <Chip className="bg-sunken text-ink-soft">{STATUS_LABEL[d.status]}</Chip>
         </div>
         <div className="mt-2"><SafeBy d={d} now={now} /></div>
       </header>
 
       {d.rawMessage && (
-        <blockquote className="border-l-2 border-stone-300 pl-3 text-sm italic text-stone-700">“{d.rawMessage}”</blockquote>
+        <blockquote className="border-l-2 border-line-strong pl-3 text-sm italic text-ink-soft">“{d.rawMessage}”</blockquote>
       )}
 
       <section>
-        <h3 className="mb-1.5 text-sm font-semibold text-stone-800">Items</h3>
+        <h3 className="mb-1.5 text-sm font-semibold text-ink">Items</h3>
         <table className="w-full text-sm">
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-line">
             {d.items.map((i) => (
               <tr key={i.id}>
-                <td className="py-1.5 pr-2 text-stone-800">{i.description}</td>
-                <td className="py-1.5 pr-2 text-stone-600">{i.quantity} {i.unit}</td>
+                <td className="py-1.5 pr-2 text-ink">{i.description}</td>
+                <td className="py-1.5 pr-2 text-muted">{i.quantity} {i.unit}</td>
                 <td className="py-1.5 text-right"><Chip className={STORAGE_STYLE[i.storageType]}>{STORAGE_LABEL[i.storageType]}</Chip></td>
               </tr>
             ))}
@@ -152,27 +152,27 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
 
       <section className="grid grid-cols-2 gap-4 text-sm">
         <div>
-          <h3 className="mb-1 font-semibold text-stone-800">Pickup window</h3>
-          <p className="text-stone-600">{formatTime(d.pickupStart)} to {formatTime(d.pickupEnd)}</p>
+          <h3 className="mb-1 font-semibold text-ink">Pickup window</h3>
+          <p className="text-muted">{formatTime(d.pickupStart)} to {formatTime(d.pickupEnd)}</p>
         </div>
         <div>
-          <h3 className="mb-1 font-semibold text-stone-800">Donor contact</h3>
-          <p className="text-stone-600">{d.donor.contactName}<br />{d.donor.contactPhone}</p>
+          <h3 className="mb-1 font-semibold text-ink">Donor contact</h3>
+          <p className="text-muted">{d.donor.contactName}<br />{d.donor.contactPhone}</p>
         </div>
       </section>
 
       {a && (
         <section className="space-y-0.5 text-sm">
-          <h3 className="mb-1 font-semibold text-stone-800">Assignment</h3>
-          <p className="text-stone-600">Driver: {a.driver?.name ?? "–"}</p>
-          <p className="text-stone-600">Vehicle: {a.vehicle?.name ?? "–"}</p>
-          <p className="text-stone-600">Destination: {a.provider ? `${a.provider.name} (${a.provider.area})` : "Not chosen yet"}</p>
-          {a.provider && <p className="text-stone-500">Contact: {a.provider.contactName}, {a.provider.contactRole} · {a.provider.contactPhone}</p>}
+          <h3 className="mb-1 font-semibold text-ink">Assignment</h3>
+          <p className="text-muted">Driver: {a.driver?.name ?? "–"}</p>
+          <p className="text-muted">Vehicle: {a.vehicle?.name ?? "–"}</p>
+          <p className="text-muted">Destination: {a.provider ? `${a.provider.name} (${a.provider.area})` : "Not chosen yet"}</p>
+          {a.provider && <p className="text-muted">Contact: {a.provider.contactName}, {a.provider.contactRole} · {a.provider.contactPhone}</p>}
         </section>
       )}
 
       {d.status !== "delivered" && (
-        <section className="space-y-4 border-t border-stone-100 pt-4">
+        <section className="space-y-4 border-t border-line pt-4">
           {d.status === "posted" && (
             <ClaimForm donationId={d.id} storage={d.storage} totalLbs={d.totalLbs} drivers={board.drivers} vehicles={board.vehicles} providers={board.providers} />
           )}
@@ -189,10 +189,10 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
       )}
 
       <section>
-        <h3 className="mb-1.5 text-sm font-semibold text-stone-800">Timeline</h3>
+        <h3 className="mb-1.5 text-sm font-semibold text-ink">Timeline</h3>
         <ol className="space-y-1 text-sm">
           {timeline.map(([label, at]) => (
-            <li key={label} className={at ? "text-stone-700" : "text-stone-400"}>
+            <li key={label} className={at ? "text-ink-soft" : "text-faint"}>
               {label}: {at ? `${formatTime(at)} (${formatDuration(now - at.getTime())} ago)` : "–"}
             </li>
           ))}
@@ -230,7 +230,7 @@ export async function DispatcherBoard({ searchParams }: { searchParams: Promise<
           <Group title="Picked up, on the way" rows={pickedUp} selectedId={selected?.id ?? null} now={now} />
           <Group title="Delivered" rows={delivered} selectedId={selected?.id ?? null} now={now} limit={5} />
         </div>
-        {selected ? <Detail d={selected} board={board} now={now} /> : <p className="text-sm text-stone-500">No donations yet.</p>}
+        {selected ? <Detail d={selected} board={board} now={now} /> : <p className="text-sm text-muted">No donations yet.</p>}
       </div>
     </div>
   );
