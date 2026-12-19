@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { advanceDonation, claimDonation, setProvider, type ActionState } from "./actions";
+import { suggestDestinations, type MatchActionResult } from "./ai-actions";
 
 type Storage = "ambient" | "refrigerated" | "frozen";
 const none: ActionState = {};
@@ -33,6 +34,79 @@ function providerLabel(p: ProviderOption, need: Storage) {
   return `${p.name} (${p.area})${ok ? "" : ` – no ${need} storage`}`;
 }
 
+const FIT_STYLE = {
+  strong: "bg-emerald-100 text-emerald-900",
+  reasonable: "bg-stone-100 text-stone-700",
+  weak: "bg-amber-100 text-amber-900",
+} as const;
+
+/**
+ * Asks the matcher for ranked destinations. It only fills in the destination dropdown when the dispatcher
+ * clicks "Use this"; it never chooses for them.
+ */
+function DestinationSuggester(props: {
+  donationId: number;
+  providers: ProviderOption[];
+  chosenId: string;
+  onPick: (providerId: string, suggestionId: string) => void;
+}) {
+  const [result, setResult] = useState<MatchActionResult | null>(null);
+  const [pending, startTransition] = useTransition();
+  const nameOf = (id: number) => props.providers.find((p) => p.id === id);
+
+  function ask() {
+    startTransition(async () => {
+      setResult(await suggestDestinations(props.donationId));
+    });
+  }
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={ask}
+        disabled={pending}
+        className="rounded-md border border-emerald-700 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+      >
+        {pending ? "Thinking…" : result?.ok ? "Suggest again" : "Suggest destinations"}
+      </button>
+      {result && !result.ok && <p className="text-sm text-stone-600">{result.error}</p>}
+      {result?.ok && (
+        <div className="space-y-2">
+          <ol className="space-y-2">
+            {result.suggestions.map((s, i) => {
+              const p = nameOf(s.providerId);
+              if (!p) return null;
+              const chosen = props.chosenId === String(p.id);
+              return (
+                <li key={p.id} className="rounded-md border border-stone-200 bg-stone-50 p-2.5 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium text-stone-900">
+                      {i + 1}. {p.name} <span className="font-normal text-stone-500">({p.area})</span>
+                    </p>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${FIT_STYLE[s.fit]}`}>{s.fit}</span>
+                  </div>
+                  <p className="mt-1 text-stone-700">{s.reason}</p>
+                  <button
+                    type="button"
+                    onClick={() => props.onPick(String(p.id), String(result.suggestionId))}
+                    disabled={chosen}
+                    className="mt-1.5 text-sm font-medium text-emerald-800 underline disabled:text-stone-500 disabled:no-underline"
+                  >
+                    {chosen ? "Selected" : "Use this"}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {result.caution && <p className="text-sm text-amber-800">{result.caution}</p>}
+          <p className="text-xs text-stone-500">Suggestions are a starting point. You choose where the food goes.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ClaimForm(props: {
   donationId: number;
   storage: Storage;
@@ -44,6 +118,8 @@ export function ClaimForm(props: {
   const [state, action, pending] = useActionState(claimDonation, none);
   const [driverId, setDriverId] = useState("");
   const [vehicleId, setVehicleId] = useState("");
+  const [providerId, setProviderId] = useState("");
+  const [suggestionId, setSuggestionId] = useState("");
 
   const driver = props.drivers.find((d) => String(d.id) === driverId);
   const vehicle = props.vehicles.find((v) => String(v.id) === vehicleId);
@@ -84,7 +160,7 @@ export function ClaimForm(props: {
         <span className="mb-1 block font-medium text-stone-700">
           Destination <span className="font-normal text-stone-500">(optional; set it any time before delivery)</span>
         </span>
-        <select name="providerId" defaultValue="" className={field}>
+        <select name="providerId" value={providerId} onChange={(e) => setProviderId(e.target.value)} className={field}>
           <option value="">Not chosen yet</option>
           {props.providers.map((p) => (
             <option key={p.id} value={p.id} disabled={!storageOk(p, props.storage)}>
@@ -93,6 +169,16 @@ export function ClaimForm(props: {
           ))}
         </select>
       </label>
+      <input type="hidden" name="suggestionId" value={suggestionId} />
+      <DestinationSuggester
+        donationId={props.donationId}
+        providers={props.providers}
+        chosenId={providerId}
+        onPick={(p, s) => {
+          setProviderId(p);
+          setSuggestionId(s);
+        }}
+      />
       {crossWarning && <p className="text-sm text-amber-800">{crossWarning}</p>}
       <Message state={state} />
       <button type="submit" disabled={pending || !!crossWarning} className={primary}>
@@ -104,12 +190,14 @@ export function ClaimForm(props: {
 
 export function ProviderForm(props: { donationId: number; storage: Storage; providers: ProviderOption[]; currentId: number | null }) {
   const [state, action, pending] = useActionState(setProvider, none);
+  const [providerId, setProviderId] = useState(props.currentId ? String(props.currentId) : "");
+  const [suggestionId, setSuggestionId] = useState("");
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="donationId" value={props.donationId} />
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-stone-700">Destination</span>
-        <select name="providerId" required defaultValue={props.currentId ?? ""} className={field}>
+        <select name="providerId" required value={providerId} onChange={(e) => setProviderId(e.target.value)} className={field}>
           <option value="">Choose a food provider…</option>
           {props.providers.map((p) => (
             <option key={p.id} value={p.id} disabled={!storageOk(p, props.storage)}>
@@ -118,6 +206,16 @@ export function ProviderForm(props: { donationId: number; storage: Storage; prov
           ))}
         </select>
       </label>
+      <input type="hidden" name="suggestionId" value={suggestionId} />
+      <DestinationSuggester
+        donationId={props.donationId}
+        providers={props.providers}
+        chosenId={providerId}
+        onPick={(p, s) => {
+          setProviderId(p);
+          setSuggestionId(s);
+        }}
+      />
       <Message state={state} />
       <button type="submit" disabled={pending} className="rounded-md border border-stone-300 bg-white px-3.5 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-50">
         {pending ? "Saving…" : props.currentId ? "Change destination" : "Set destination"}

@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { recordMatchDecision } from "@/lib/ai/match-log";
 import { canStore, strictestStorage } from "@/lib/queries";
 
 // Demo app: there is no authentication. A real deployment would verify the caller's role here.
@@ -12,6 +13,7 @@ import { canStore, strictestStorage } from "@/lib/queries";
 export type ActionState = { error?: string; ok?: boolean };
 
 const id = z.coerce.number().int().positive();
+const optionalId = id.optional().or(z.literal("").transform(() => undefined));
 
 async function loadDonation(donationId: number) {
   const [donation] = await db.select().from(schema.donations).where(eq(schema.donations.id, donationId));
@@ -40,11 +42,12 @@ export async function claimDonation(_prev: ActionState, formData: FormData): Pro
       donationId: id,
       driverId: id,
       vehicleId: id,
-      providerId: id.optional().or(z.literal("").transform(() => undefined)),
+      providerId: optionalId,
+      suggestionId: optionalId,
     })
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Choose a driver and a vehicle." };
-  const { donationId, driverId, vehicleId, providerId } = parsed.data;
+  const { donationId, driverId, vehicleId, providerId, suggestionId } = parsed.data;
 
   const loaded = await loadDonation(donationId);
   if (!loaded) return { error: "Donation not found." };
@@ -67,15 +70,16 @@ export async function claimDonation(_prev: ActionState, formData: FormData): Pro
 
   await db.insert(schema.assignments).values({ donationId, driverId, vehicleId, foodProviderId: providerId ?? null });
   await db.update(schema.donations).set({ status: "claimed", claimedAt: new Date() }).where(eq(schema.donations.id, donationId));
+  if (providerId) await recordMatchDecision(suggestionId, donationId, providerId);
   // Stay on the donation that was just claimed instead of falling back to the "most urgent" default.
   redirect(`/dispatcher?donation=${donationId}`);
 }
 
 /** Set or change the destination for a claimed or picked-up donation. */
 export async function setProvider(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = z.object({ donationId: id, providerId: id }).safeParse(Object.fromEntries(formData));
+  const parsed = z.object({ donationId: id, providerId: id, suggestionId: optionalId }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Choose a food provider." };
-  const { donationId, providerId } = parsed.data;
+  const { donationId, providerId, suggestionId } = parsed.data;
 
   const loaded = await loadDonation(donationId);
   if (!loaded?.assignment) return { error: "Claim this donation first." };
@@ -85,6 +89,7 @@ export async function setProvider(_prev: ActionState, formData: FormData): Promi
   if (problem) return { error: problem };
 
   await db.update(schema.assignments).set({ foodProviderId: providerId }).where(eq(schema.assignments.id, loaded.assignment.id));
+  await recordMatchDecision(suggestionId, donationId, providerId);
   refresh();
   return { ok: true };
 }

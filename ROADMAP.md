@@ -26,6 +26,15 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 | Track **warehouse inventory** (what's on hand, storage type, safe-by) and offer it for redistribution | Needed once the warehouse is more than a final stop | idea |
 | **Warn on double-booking**: flag a driver or vehicle with overlapping pickups | The v1 dashboard only shows the count of active pickups per driver and vehicle | idea |
 
+## Destination confirmation
+| Idea | Why it matters | Status |
+|---|---|---|
+| Dispatcher **asks a destination if it can receive** this specific food at the projected arrival time (food type, amount, storage, ETA), and the destination **accepts or declines** in the app | Today a destination is chosen from stored facts, but the dispatcher has no way to know the staff are there, the fridge has space, or the delivery window works right now. Confirming before the driver leaves avoids wasted trips and food sitting on a truck | idea |
+| Let a destination **decline with a reason** (no space, closed, wrong food) or **counter** (later time, smaller amount) | Gives the dispatcher something to act on instead of silence | idea |
+| **Fall through to the next suggestion** when a destination declines or doesn't answer in time, and ask the next one | Keeps food moving with little dispatcher effort; builds on match suggestions already ranking the top three | idea |
+| Show the **answer status** (waiting, accepted, declined) on the dispatcher board, and block marking a load as delivered to a destination that declined | Makes the confirmation visible and enforceable | idea |
+| Record **response times and decline reasons** per destination and feed them back into match suggestions | A destination that often declines or answers slowly should rank lower; reasons reveal real constraints that the stored profile misses | idea |
+
 ## Volunteer coordination
 | Idea | Why it matters | Status |
 |---|---|---|
