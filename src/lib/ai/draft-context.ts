@@ -35,13 +35,6 @@ export function buildDraftFacts(board: Board, donationId: number, kind: DraftKin
         ? { name: provider!.contactName, role: provider!.contactRole, organization: provider!.name, phone: provider!.contactPhone, email: provider!.contactEmail }
         : { name: driver.name, role: null, organization: null, phone: driver.phone, email: driver.email };
 
-  const mustMention =
-    kind === "donor_pickup"
-      ? [pickupWindow.start, pickupWindow.end, driver.name]
-      : kind === "destination_delivery"
-        ? [deliverBy, driver.name, totalWeight]
-        : [pickupWindow.start, deliverBy, d.donor.name, d.donor.contactPhone];
-
   return {
     ok: true,
     facts: {
@@ -59,7 +52,6 @@ export function buildDraftFacts(board: Board, donationId: number, kind: DraftKin
       pickupWindow,
       deliverBy,
       status: d.status,
-      mustMention,
     },
   };
 }

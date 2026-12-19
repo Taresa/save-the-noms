@@ -10,7 +10,7 @@ Product context is in [PRODUCT.md](PRODUCT.md). Future ideas are in [../ROADMAP.
 |---|---|---|---|---|
 | [Intake reader](#1-intake-reader) | Built | Donor | Turn a free-text message into items, weights, storage, spoilage, and pickup timing | The donor reviews and edits every field before posting |
 | [Destination suggestions](#2-destination-suggestions) | Built | Dispatcher | Rank up to three destinations and say why | The dispatcher chooses where the food goes |
-| [Drafted messages](#3-drafted-messages) | Built, not yet evaluated | Dispatcher | Draft pickup confirmations, delivery notices, driver briefs | The dispatcher reviews, edits and copies; nothing is sent |
+| [Drafted messages](#3-drafted-messages) | Built | Dispatcher | Draft pickup confirmations, delivery notices, driver briefs | The dispatcher reviews, edits and copies; nothing is sent |
 
 Defaults: all three features use `claude-opus-5-5` at low effort. `INTAKE_MODEL`, `MATCH_MODEL` and `DRAFT_MODEL` change the model without a code edit.
 
@@ -77,12 +77,12 @@ Defaults: all three features use `claude-opus-5-5` at low effort. `INTAKE_MODEL`
 
 **What code enforces:**
 - No draft until the donation is claimed with a driver; the destination notice also needs a destination.
-- After the model writes, code checks that the key facts appear (pickup times, driver name, deliver-by time, weight, and for the driver brief the donor's name and phone) and that any phone number in the text is one of the contacts on file. Problems show as a warning above the Copy button. They are not fixed silently.
+- After the model writes, code checks that the key facts appear (pickup times, driver name, deliver-by time, weight, and for the driver brief the donor's name and phone), that the subject is 70 characters or fewer, and that any phone number in the text is one of the contacts on file. Problems show as a warning above the Copy button. They are not fixed silently.
 - A daily cap applies. If the AI is unavailable the dispatcher writes the message by hand, as before.
 
 **Human checkpoint:** the dispatcher reads, edits and copies. Copying unchanged text is logged as "accepted"; copying edited text as "edited".
 
-**Evaluation:** none yet. It needs a small set that checks facts against the data (times, amounts, names), tone, and that nothing is invented. Model default is Opus 5.5 at low effort like the other features, and `DRAFT_MODEL` changes it; drafting from supplied facts is the likeliest place for Haiku 5.5 to be good enough, which only an eval can show.
+**Evaluation:** 21 hand-labeled scenarios in `src/eval/draft-cases.ts`, graded by code: facts against the data, invented times and phone numbers, pronouns, planted instructions, missing data, cold-storage wording. Opus 5.5 and Haiku 5.5 both made no factual errors, invented nothing, and followed no planted instruction. Opus went 18 of 21 on the first run, Haiku 18 of 21; most misses were wrong checks, since fixed, and the rest were subject lines one or two characters over the 70-character limit (a Haiku draft also dropped a repeated weekday from a time). Haiku is about 40 times cheaper and faster, so it is the likely default once the drafts are read for tone and the set is larger. Tone is not graded. Details and caveats: [summary](eval/draft-summary.md).
 
 **Known limits:** no street addresses exist in the data, so drafts have area names only. Messages are not sent, translated, or tracked for replies.
 

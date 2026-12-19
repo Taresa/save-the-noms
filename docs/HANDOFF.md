@@ -10,7 +10,7 @@ Goals that shape decisions: be a convincing live demo, show product judgment (hu
 
 ## State
 
-Branch `init-git-repo` (main branch is `main`). Drafted messages and the `h-indirect-need` fix are uncommitted.
+Branch `init-git-repo` (main branch is `main`). All work is committed as of the last commit on this branch (drafted messages, draft eval, `h-indirect-need` fix).
 
 **Built**
 - Landing page and role switcher (Donor, Dispatcher, Driver).
@@ -20,19 +20,13 @@ Branch `init-git-repo` (main branch is `main`). Drafted messages and the `h-indi
 - Driver page (mobile-first).
 - AI destination suggestions on the dispatcher forms.
 - Drafted messages on the dispatcher detail panel (pickup confirmation, delivery notice, driver brief; copy-out only). Code: `src/lib/ai/draft*.ts`, `src/app/dispatcher/draft*.ts*`.
-- Two eval harnesses with reports.
+- Three eval harnesses with reports (intake, matching, drafted messages).
 
 **Not built** (in rough priority order, see "Next steps")
-- An eval for drafted messages (the feature is built but has never been run against the API).
 - A real README (still the create-next-app default).
 - Deployment, a no-API-key demo mode, a demo recording, the impact summary.
 
-**Uncommitted right now** (all from the last task):
-- `src/lib/ai/match.ts`: new `all_excluded` result when a prepared-food load has no accepting destination; the unreadable error now carries counts.
-- `src/app/dispatcher/ai-actions.ts`: matching message for that case.
-- `docs/AI-FEATURES.md`: match results paragraph.
-- New: `docs/eval/match-summary.md`, `match-claude-haiku-5-5.md`, `match-claude-opus-5-5-hard.md`, and this file.
-Type-check and lint passed before they were written. The owner has not yet said to commit them.
+**Drafted messages, in brief:** pickup confirmation to the donor, delivery notice to the destination, driver brief. Code gathers and formats the facts (`draft-context.ts`), the model writes (`draft.ts`), code checks the result (facts present, subject at most 70 characters, no phone number that isn't on file) and shows warnings. Dispatcher edits and copies; nothing is sent. Logged as `message` in `ai_suggestions`. Env var `DRAFT_MODEL`.
 
 ## Run it
 
@@ -62,7 +56,7 @@ Next.js 16.5 (App Router, Turbopack, **Cache Components and Partial Prefetching 
 - **Human in the loop.** Models propose; a person confirms. No model output writes to the database by itself.
 - **Code enforces rules, the model ranks or extracts.** Storage filtering, driver and vehicle eligibility, the prepared-food rule, safe-by hours, distances, and capacity math are all code.
 - **Safe direction.** When unsure about temperature or spoilage, the intake reader picks colder and more perishable and lowers confidence. The eval counts unsafe-direction errors separately.
-- **Opus 5.5 at low effort is the default** for both features. Haiku 5.5 is about 40 times cheaper but measurably worse on combined quantities (intake) and whole-load fit (matching). Switching needs the weight-per-unit rework noted below.
+- **Opus 5.5 at low effort is the default** for all three features. Haiku 5.5 is about 40 times cheaper but measurably worse on combined quantities (intake) and whole-load fit (matching). Switching needs the weight-per-unit rework noted below.
 - Warehouse is a destination (final stop in v1). Two-leg routing is roadmap.
 - Real org names for realism, all other details invented, with a disclaimer that the demo isn't affiliated with or endorsed by anyone. Keep that disclaimer.
 - Every AI suggestion is logged in `ai_suggestions` and marked accepted or edited when the person decides.
@@ -73,6 +67,7 @@ Next.js 16.5 (App Router, Turbopack, **Cache Components and Partial Prefetching 
 |---|---|---|---|---|
 | Intake | 57 | Original 32: 88%. Fresh held-out sets: 13/13, 9/11 (misses were cautious spoilage labels, weights all right), 7/7 after the urgent-frozen rule | Original 32: 78%; 91% (51/56) after fixes but overcorrects | `eval/intake-summary.md` |
 | Matching | 25 (15 baseline + 10 hard) | 15/15 and 10/10 | 23/25, same two misses every rerun | `eval/match-summary.md` |
+| Drafted messages | 21 | 18/21 first run; 20/21 after two wrong labels were fixed and re-run | 18/21 first run; 21/21 after the same | `eval/draft-summary.md` |
 
 Protocol used, worth keeping: write fresh cases before touching the prompt, baseline, change one thing, re-run, record misses honestly, never edit a label after seeing a run unless it was wrong (and say so). Known weaknesses are listed in each summary; the main ones are that the answer keys are one person's judgment, runs are single, and Opus hasn't been re-run on all intake cases since the last prompt changes (about 27 older cases, roughly 75 cents for a full run). A perfect Opus score on the match sets means the sets are too easy, not that matching is solved.
 
@@ -81,18 +76,17 @@ Known label issues, left as written: `h-pizza-late` (weight range lower than the
 ## Next steps
 
 Suggested order; the owner chooses.
-1. **Commit the uncommitted work** (above), then fix `h-indirect-need` and add a match case that checks cautions contain no internal ids or advice the app can't act on (splitting a load).
-2. **Drafted messages** (third AI feature): pickup confirmation to the donor, delivery notice to the destination, driver brief. Drafts only; sending is a non-goal. Follow the same pattern: code gathers facts, model writes, person reviews, a small eval for tone and factual accuracy (times, amounts, names must match the data).
-3. **README**: pitch, live link, screenshots or GIF, disclaimer, link to `AI-FEATURES.md` and the eval summaries.
-4. **Deploy**: Vercel plus Turso. Set `AI_DAILY_LIMIT` low for a public demo. Decide what the demo does with no key or when the cap is hit (a canned no-key mode is promised in PRODUCT.md but not built).
-5. **Demo recording** and an impact summary (pounds rescued, time to claim; simulated).
-6. Optional: dispatcher stat for AI acceptance rate (the data is already logged); run Opus on all intake cases; compute total weight in code from quantity times weight-per-unit (only matters if Haiku becomes the default).
+1. **Haiku as the draft default?** Haiku 5.5 matched Opus on the draft eval at about 1/40 the cost. Before switching: read its saved drafts in `eval-results/` for tone, add more cases, run it more than once. Also add a match case that checks cautions contain no internal ids or advice the app can't act on (splitting a load), and re-run `h-indirect-need` (now tofu and spinach).
+2. **README**: pitch, live link, screenshots or GIF, disclaimer, link to `AI-FEATURES.md` and the eval summaries.
+3. **Deploy**: Vercel plus Turso. Set `AI_DAILY_LIMIT` low for a public demo. Decide what the demo does with no key or when the cap is hit (a canned no-key mode is promised in PRODUCT.md but not built).
+4. **Demo recording** and an impact summary (pounds rescued, time to claim; simulated).
+5. Optional: dispatcher stat for AI acceptance rate (the data is already logged); run Opus on all intake cases; compute total weight in code from quantity times weight-per-unit (only matters if Haiku becomes the default for intake); look at the drafts panel in a browser (only checked through scripts so far).
 
 `ROADMAP.md` holds the owner's longer list of future ideas (vehicle capacity, routing, volunteer coordination, provider wish lists, destination confirmation, intelligence). Add to it when the owner floats an idea rather than letting it get lost.
 
 ## Working agreements with the owner
 
-- Ask before any paid API run, and say the estimated cost first. Evals so far cost about $1.55 in total this session. (One earlier small verification ran without asking and was flagged afterward.)
+- Ask before any paid API run, and say the estimated cost first. **After every paid run, report the running total spent today** (the owner asked for this). Known spend: about $1.55 on intake and match evals in an earlier session, then about $0.33 on drafted messages (five live drafts, one fix re-run, both evals, one 2-case re-run). Costs are estimated from token counts and listed prices. (One earlier small verification ran without asking and was flagged afterward.)
 - Commit only when asked. The owner often says "commit this" together with the next task.
 - Explain terms like "lint" when asked; the owner is a product manager, not a full-time engineer. Plain language, concrete next options, recommendation first.
 - Report evals honestly: say when a result is only a small single run, and say when a label might be wrong.

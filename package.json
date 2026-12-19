@@ -11,7 +11,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:reset": "drizzle-kit push --force && tsx src/db/seed.ts",
     "eval:intake": "tsx --env-file=.env.local src/eval/run-intake.ts",
-    "eval:match": "tsx --env-file=.env.local src/eval/run-match.ts"
+    "eval:match": "tsx --env-file=.env.local src/eval/run-match.ts",
+    "eval:draft": "tsx --env-file=.env.local src/eval/run-draft.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

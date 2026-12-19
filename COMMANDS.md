@@ -30,6 +30,7 @@ These call the Anthropic API, so **each run costs real money** (a full run on th
 | Command | What it does |
 |---|---|
 | `npm run eval:match` | Runs the hand-labeled destination-matching scenarios (15 baseline plus 10 harder ones tagged `hard`; use `--tag hard` for only the harder set) through the matcher and prints how often the top choice is acceptable, whether rule-breaking suggestions slip through, cost, and speed. Also writes a report to `docs/eval/`. Takes the same `--model`, `--only`, `--tag`, and `--label` options as the intake eval. |
+| `npm run eval:draft` | Runs the 21 hand-labeled drafted-message scenarios through the draft writer and checks facts, invented times and phone numbers, pronouns, and per-scenario rules by code. Tone is not graded; the drafts are saved in `eval-results/` to read. Costs about 25 cents on Opus (under a cent on Haiku). Takes `--model`, `--only`, `--tag`, and `--label`. |
 | `npm run eval:intake -- --tag holdout3` | Runs only the cases with that tag (for example a fresh set written before a prompt change). |
 | `npm run eval:intake -- --label baseline` | Adds a label to the report file name, so a before-the-fix run isn't overwritten by the after-the-fix run. |
 | `npm run eval:intake` | Runs all the hand-labeled donation messages (57 and counting) through the intake reader and prints accuracy, safety errors, cost, and speed. Also writes a report to `docs/eval/`. |

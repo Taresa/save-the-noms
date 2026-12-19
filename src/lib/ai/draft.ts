@@ -33,9 +33,19 @@ export type DraftFacts = {
   pickupWindow: { start: string; end: string }; // already formatted, Pacific time
   deliverBy: string; // already formatted: the food should be delivered before this
   status: "claimed" | "picked_up";
-  /** Strings the finished draft must contain, checked in code. */
-  mustMention: string[];
 };
+
+/** Strings the finished draft must contain for this kind of message. Checked in code after the model writes. */
+export function requiredMentions(f: DraftFacts): string[] {
+  const driver = f.driver?.name;
+  const list =
+    f.kind === "donor_pickup"
+      ? [f.pickupWindow.start, f.pickupWindow.end, driver]
+      : f.kind === "destination_delivery"
+        ? [f.deliverBy, driver, f.totalWeight]
+        : [f.pickupWindow.start, f.deliverBy, f.donor.name, f.donor.contactPhone];
+  return list.filter((x): x is string => !!x);
+}
 
 const DraftSchema = z.object({
   subject: z.string(),
@@ -80,7 +90,8 @@ export type DraftResult =
     }
   | { ok: false; reason: "unavailable" | "refused" | "unreadable"; detail: string };
 
-const digits = (s: string) => s.replace(/\D/g, "");
+const MAX_SUBJECT_CHARS = 70;
+const digits =(s: string) => s.replace(/\D/g, "");
 
 /** Checks a finished draft against the facts it was written from. Returns plain-language problems. */
 export function checkDraft(facts: DraftFacts, subject: string, body: string): string[] {
@@ -88,7 +99,7 @@ export function checkDraft(facts: DraftFacts, subject: string, body: string): st
   const text = `${subject}\n${body}`;
   const lower = text.toLowerCase();
 
-  for (const needed of facts.mustMention) {
+  for (const needed of requiredMentions(facts)) {
     const isPhone = /^\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}$/.test(needed);
     const found = isPhone ? digits(text).includes(digits(needed)) : lower.includes(needed.toLowerCase());
     if (!found) warnings.push(`Missing "${needed}". Check it against the donation.`);
@@ -102,6 +113,7 @@ export function checkDraft(facts: DraftFacts, subject: string, body: string): st
     if (!known.has(digits(p))) warnings.push(`The phone number ${p} isn't one of the contacts on file.`);
   }
 
+  if (subject.length > MAX_SUBJECT_CHARS) warnings.push(`The subject line is ${subject.length} characters; shorten it to ${MAX_SUBJECT_CHARS} or fewer.`);
   if (!body.trim()) warnings.push("The draft body is empty.");
   return warnings;
 }
@@ -111,15 +123,12 @@ export async function draftMessage(facts: DraftFacts): Promise<DraftResult> {
     return { ok: false, reason: "unavailable", detail: "No API key is configured." };
   }
 
-  const { mustMention, ...payload } = facts;
-  void mustMention; // for the code-side check only; the model gets the facts themselves
-
   try {
     const response = await getClient().messages.parse({
       model: DRAFT_MODEL,
       max_tokens: 1200,
       system: `${SYSTEM_PROMPT}\n\nThis draft: ${KIND_GUIDE[facts.kind]}`,
-      messages: [{ role: "user", content: `<data>\n${JSON.stringify(payload, null, 2)}\n</data>` }],
+      messages: [{ role: "user", content: `<data>\n${JSON.stringify(facts, null, 2)}\n</data>` }],
       output_config: { effort: "low", format: zodOutputFormat(DraftSchema) },
     });
 
