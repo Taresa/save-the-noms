@@ -94,7 +94,7 @@ export type MatchResult =
       model: string;
       usage: { inputTokens: number; outputTokens: number };
     }
-  | { ok: false; reason: "unavailable" | "refused" | "unreadable" | "no_candidates"; detail: string };
+  | { ok: false; reason: "unavailable" | "refused" | "unreadable" | "no_candidates" | "all_excluded"; detail: string };
 
 export async function suggestMatches(req: MatchRequest): Promise<MatchResult> {
   if (req.candidates.length === 0) {
@@ -147,7 +147,16 @@ export async function suggestMatches(req: MatchRequest): Promise<MatchResult> {
       if (suggestions.length === 3) break;
     }
     if (suggestions.length === 0) {
-      return { ok: false, reason: "unreadable", detail: "The model returned no usable destinations." };
+      if (out.containsPreparedFood) {
+        // Either the model ranked nothing because none accept prepared food, or code removed everything it ranked. Say so instead of failing quietly.
+        return { ok: false, reason: "all_excluded", detail: "The load was judged to be prepared food and none of the destinations that can hold it accept prepared food." };
+      }
+      const unknown = out.ranked.filter((r) => !byId.has(r.providerId)).length;
+      return {
+        ok: false,
+        reason: "unreadable",
+        detail: `The model returned no usable destinations (ranked ${out.ranked.length}, unknown ids ${unknown}, prepared ${out.containsPreparedFood}).`,
+      };
     }
 
     return {

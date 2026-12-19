@@ -36,7 +36,9 @@ export async function suggestDestinations(donationId: number): Promise<MatchActi
     const error =
       result.reason === "no_candidates"
         ? "No destination can hold this food at the right temperature. Check the food provider list."
-        : "Suggestions aren't available right now. You can still choose a destination by hand.";
+        : result.reason === "all_excluded"
+          ? "The suggestions were all removed because this load looks like prepared food and those destinations don't accept it. Choose a destination by hand."
+          : "Suggestions aren't available right now. You can still choose a destination by hand.";
     return { ok: false, error };
   }
 

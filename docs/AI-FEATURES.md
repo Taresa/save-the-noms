@@ -59,7 +59,7 @@ Defaults: both built features use `claude-opus-5-5` at low effort. `INTAKE_MODEL
 
 **Human checkpoint:** the dispatcher picks and submits. Choosing the top suggestion is logged as "accepted"; choosing anything else is logged as "edited".
 
-**Evaluation:** 15 baseline scenarios plus 10 harder ones in `src/eval/match-cases.ts`. The harder set (negative needs, a dietary limit, whole-load fit, vague claims, planted instructions, nothing fitting) was written after the baseline scored 15 of 15, because that set turned out too easy to tell us much. Results are in [`eval/`](eval/).
+**Evaluation:** 15 baseline scenarios plus 10 harder ones in `src/eval/match-cases.ts`. The harder set (negative needs, a dietary limit, whole-load fit, vague claims, planted instructions, nothing fitting) was written after the baseline scored 15 of 15, because that set turned out too easy to tell us much. Opus 5.5 scored 15 of 15 on the baseline and 10 of 10 on the harder set, so neither set has found a weakness in it yet. Haiku 5.5, about 38 times cheaper, scored 23 of 25 and missed the same two cases on every rerun, including one where it advised splitting a load the app can't split. Details and caveats: [summary](eval/match-summary.md).
 
 **Known limits:** one-run results on small sets labeled by the same person who wrote the prompt. Distance is straight-line, not drive time. The matcher knows nothing about whether a destination is open or has staff right now (see "Destination confirmation" in the roadmap).
 
