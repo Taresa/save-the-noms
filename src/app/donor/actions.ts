@@ -1,5 +1,6 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -21,6 +22,7 @@ const itemSchema = z.object({
 const postSchema = z.object({
   donorId: z.coerce.number().int().positive(),
   message: z.string().trim().max(2000).optional(),
+  suggestionId: z.coerce.number().int().positive().optional().or(z.literal("").transform(() => undefined)),
   readyInMin: z.coerce.number().int().min(0).max(24 * 60),
   windowMin: z.coerce.number().int().min(30).max(24 * 60),
   items: z.string().transform((s, ctx) => {
@@ -33,10 +35,29 @@ const postSchema = z.object({
   }).pipe(z.array(itemSchema).min(1, "Add at least one item.").max(20)),
 });
 
+type Fields = { description: string; quantity: number; unit: string; estimatedLbs: number; storageType: string; perishability: string };
+const normalize = (i: Fields) =>
+  JSON.stringify([i.description.trim().toLowerCase(), Number(i.quantity), i.unit.trim().toLowerCase(), Number(i.estimatedLbs), i.storageType, i.perishability]);
+
+/** Compare what the donor posted with what the AI proposed, so acceptance can be measured. */
+async function recordDecision(suggestionId: number, donationId: number, finalItems: Fields[]) {
+  const [suggestion] = await db.select().from(schema.aiSuggestions).where(eq(schema.aiSuggestions.id, suggestionId));
+  if (!suggestion || suggestion.kind !== "extraction" || suggestion.decision !== "pending") return;
+
+  const proposed = ((suggestion.output as { items?: Fields[] }).items ?? []).map(normalize).sort();
+  const final = finalItems.map(normalize).sort();
+  const unchanged = proposed.length === final.length && proposed.every((p, i) => p === final[i]);
+
+  await db
+    .update(schema.aiSuggestions)
+    .set({ donationId, decision: unchanged ? "accepted" : "edited", finalOutput: { items: finalItems }, decidedAt: new Date() })
+    .where(eq(schema.aiSuggestions.id, suggestionId));
+}
+
 export async function postDonation(_prev: PostState, formData: FormData): Promise<PostState> {
   const parsed = postSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the form." };
-  const { donorId, message, readyInMin, windowMin, items } = parsed.data;
+  const { donorId, message, suggestionId, readyInMin, windowMin, items } = parsed.data;
 
   const now = Date.now();
   const pickupStart = now + readyInMin * 60_000;
@@ -55,6 +76,8 @@ export async function postDonation(_prev: PostState, formData: FormData): Promis
     .returning();
 
   await db.insert(schema.donationItems).values(items.map((i) => ({ ...i, donationId: donation.id })));
+
+  if (suggestionId) await recordDecision(suggestionId, donation.id, items);
 
   refresh();
   return { ok: true, donationId: donation.id };

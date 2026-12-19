@@ -23,6 +23,16 @@ The local database is a SQLite file named `local.db`. It is created by these com
 | `npm run db:seed` | Clears all data, then fills the database with the demo data from `src/db/seed.ts`. Safe to re-run. Dates are relative to the time you run it. |
 | `npm run db:reset` | Runs `db:push`, then `db:seed`. The "make it all fresh" shortcut. |
 
+## AI evaluation
+
+These call the Anthropic API, so **each run costs real money** (a full run on the default model is roughly 50 cents). The API key is read from `.env.local`.
+
+| Command | What it does |
+|---|---|
+| `npm run eval:intake` | Runs all 32 hand-labeled donation messages through the intake reader and prints accuracy, safety errors, cost, and speed. Also writes a report to `docs/eval/`. |
+| `npm run eval:intake -- --model claude-haiku-5-5` | Same, with a different model, so models can be compared on accuracy and cost. |
+| `npm run eval:intake -- --only lasagna,injection` | Runs only the named cases. Handy for checking one fix cheaply. |
+
 ## Git
 
 | Command | What it does |
