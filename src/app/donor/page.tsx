@@ -34,30 +34,30 @@ async function DonorView({ searchParams }: { searchParams: Promise<Record<string
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Share surplus food</h1>
-          <p className="text-sm text-stone-600">Post what you have. A dispatcher will arrange the pickup.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Share surplus food</h1>
+          <p className="text-sm text-muted">Post what you have. A dispatcher will arrange the pickup.</p>
         </div>
         <IdentityPicker label="You are" basePath="/donor" param="donor" current={donor.id} options={board.donors.map((d) => ({ id: d.id, name: d.name }))} />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-        <section className="rounded-lg border border-stone-200 bg-white p-5">
+        <section className="rounded-card border border-line bg-surface p-5">
           <PostForm donorId={donor.id} />
         </section>
 
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-stone-800">Your recent donations</h2>
+          <h2 className="mb-2 text-sm font-semibold text-ink">Your recent donations</h2>
           {mine.length === 0 ? (
-            <p className="text-sm text-stone-500">Nothing posted yet.</p>
+            <p className="text-sm text-muted">Nothing posted yet.</p>
           ) : (
             <ul className="space-y-2">
               {mine.slice(0, 8).map((d) => (
-                <li key={d.id} className="rounded-lg border border-stone-200 bg-white px-4 py-3">
-                  <p className="text-sm font-medium text-stone-900">{d.items.map((i) => i.description).join(", ")}</p>
-                  <p className="text-xs text-stone-500">
+                <li key={d.id} className="rounded-card border border-line bg-surface px-4 py-3">
+                  <p className="text-sm font-medium text-ink">{d.items.map((i) => i.description).join(", ")}</p>
+                  <p className="text-xs text-muted">
                     {formatLbs(d.totalLbs)} · pickup {formatTime(d.pickupStart)} to {formatTime(d.pickupEnd)}
                   </p>
-                  <p className="mt-1 text-sm text-stone-700">{statusLine(d, now)}</p>
+                  <p className="mt-1 text-sm text-ink-soft">{statusLine(d, now)}</p>
                 </li>
               ))}
             </ul>
@@ -70,7 +70,7 @@ async function DonorView({ searchParams }: { searchParams: Promise<Record<string
 
 export default function DonorPage({ searchParams }: PageProps<"/donor">) {
   return (
-    <Suspense fallback={<p className="text-sm text-stone-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
       <DonorView searchParams={searchParams} />
     </Suspense>
   );

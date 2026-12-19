@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 export function IdentityPicker(props: { label: string; basePath: string; param: string; current: number; options: { id: number; name: string }[] }) {
   const router = useRouter();
   return (
-    <label className="flex items-center gap-2 text-sm text-stone-600">
+    <label className="flex items-center gap-2 text-sm text-muted">
       <span>{props.label}</span>
       <select
         value={props.current}
         onChange={(e) => router.push(`${props.basePath}?${props.param}=${e.target.value}`, { scroll: false })}
-        className="rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm font-medium text-stone-900"
+        className="rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink"
       >
         {props.options.map((o) => (
           <option key={o.id} value={o.id}>
