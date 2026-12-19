@@ -19,6 +19,13 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 | **Projected "full" point** on a route: show when the vehicle will be too full for more pickups and must return to the warehouse | Lets dispatch sequence pickups and plan return trips | idea |
 | Warehouse capacity awareness (18,000 lb limit per Feed Spokane's site) | Avoids sending more food than can be stored | idea |
 
+## Routing
+| Idea | Why it matters | Status |
+|---|---|---|
+| **Two-leg routing**: donor → warehouse → food provider, or donor → provider directly. The second leg gets its own driver, vehicle, and timing | Matches how the operation actually works: much of the food is sorted and stored at the warehouse first. v1 only lets a load be delivered to the warehouse as a final stop, so what happens next isn't tracked | scoped |
+| Track **warehouse inventory** (what's on hand, storage type, safe-by) and offer it for redistribution | Needed once the warehouse is more than a final stop | idea |
+| **Warn on double-booking**: flag a driver or vehicle with overlapping pickups | The v1 dashboard only shows the count of active pickups per driver and vehicle | idea |
+
 ## Volunteer coordination
 | Idea | Why it matters | Status |
 |---|---|---|

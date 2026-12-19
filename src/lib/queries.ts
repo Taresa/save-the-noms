@@ -81,6 +81,7 @@ export async function loadBoard(): Promise<Board> {
     donations: views,
     drivers: drivers.map((d) => ({ ...d, activePickups: active.filter((a) => a.driverId === d.id).length })),
     vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length })),
-    providers,
+    // The warehouse is listed first because it is the usual fallback destination.
+    providers: [...providers].sort((a, b) => Number(b.type === "warehouse") - Number(a.type === "warehouse")),
   };
 }

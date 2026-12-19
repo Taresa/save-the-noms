@@ -50,6 +50,8 @@ const providerSeed = [
   ["West Central Community Center", "community_org", "West Central", 47.668, -117.447, "Rosa Delgado", "Food program lead", "food-wccc", 3500, false, true, false, "Family food boxes twice a week. Produce and bread."],
   ["Catholic Charities Eastern Washington", "food_bank", "Downtown", 47.651, -117.41, "Thomas Reilly", "Program supervisor", "pantry-cc", 8500, false, true, true, "Large pantry. Takes frozen proteins and canned goods."],
   ["Spokane Neighborhood Action Partners", "community_org", "East Central", 47.653, -117.371, "Ingrid Solberg", "Food access coordinator", "food-snap", 4000, false, true, false, "Distributes to families through neighborhood centers."],
+  // Index 10: the rescue organization's own warehouse. A load can be delivered here to be sorted and redistributed.
+  ["Feed Spokane Warehouse", "warehouse", "Spokane Valley", 47.676, -117.264, "Warehouse desk", "Intake and sorting", "warehouse", 35000, true, true, true, "Receives loads that have no destination yet. Sorted and redistributed to food providers."],
 ] as const;
 
 // ---------- Drivers and vehicles ----------
@@ -97,13 +99,13 @@ const donationSeed: DonationSeed[] = [
   { donor: 3, hoursAgo: 50, status: "delivered", message: "6 rotisserie chickens and some deli sides, pull date is today", items: [I("Rotisserie chicken", 6, "birds", 18, "refrigerated", "high"), I("Deli sides", 10, "lbs", 10, "refrigerated", "high")], driver: 2, vehicle: 1, provider: 2 },
   { donor: 9, hoursAgo: 40, status: "delivered", message: "4 gallons of soup and a bunch of bread from tonight", items: [I("Soup", 4, "gallons", 34, "refrigerated", "high"), I("Bread", 3, "loaves", 4, "ambient", "medium")], driver: 0, vehicle: 0, provider: 5 },
   { donor: 10, hoursAgo: 30, status: "delivered", message: "5 trays of lasagna, cooked yesterday", items: [I("Lasagna (prepared)", 5, "trays", 75, "refrigerated", "high")], driver: 4, vehicle: 1, provider: 3 },
-  { donor: 0, hoursAgo: 26, status: "delivered", message: "dented canned goods, roughly 250 lbs", items: [I("Canned goods", 250, "lbs", 250, "ambient", "low")], driver: 2, vehicle: 2, provider: 9 },
+  { donor: 0, hoursAgo: 26, status: "delivered", message: "dented canned goods, roughly 250 lbs", items: [I("Canned goods", 250, "lbs", 250, "ambient", "low")], driver: 2, vehicle: 2, provider: 10 },
 
   // Picked up, on the way to a provider
-  { donor: 1, hoursAgo: 5, status: "picked_up", message: "bakery and deli end of day, 10 trays", items: [I("Bakery items", 6, "trays", 60, "ambient", "medium"), I("Deli prepared foods", 4, "trays", 50, "refrigerated", "high")], driver: 1, vehicle: 0, provider: 7 },
+  { donor: 1, hoursAgo: 5, status: "picked_up", message: "bakery and deli end of day, 10 trays", items: [I("Bakery items", 6, "trays", 60, "ambient", "medium"), I("Deli prepared foods", 4, "trays", 50, "refrigerated", "high")], driver: 1, vehicle: 0, provider: 3 },
   { donor: 7, hoursAgo: 4.5, status: "picked_up", message: "Breakfast buffet leftovers: eggs, fruit, pastries", items: [I("Scrambled eggs and potatoes", 6, "half trays", 90, "refrigerated", "high"), I("Fruit", 4, "trays", 40, "refrigerated", "medium")], driver: 2, vehicle: 1, provider: 1 },
-  { donor: 2, hoursAgo: 4, status: "picked_up", message: "2 pallets dairy approaching date", items: [I("Dairy assortment", 2, "pallets", 1400, "refrigerated", "high")], driver: 4, vehicle: 2, provider: 0 },
-  { donor: 6, hoursAgo: 3.5, status: "picked_up", message: null, items: [I("Prepared fries and shakes mix", 30, "lbs", 30, "refrigerated", "medium")], driver: 3, vehicle: 0, provider: 9 },
+  { donor: 2, hoursAgo: 4, status: "picked_up", message: "2 pallets dairy approaching date", items: [I("Dairy assortment", 2, "pallets", 1400, "refrigerated", "high")], driver: 4, vehicle: 3, provider: 10 },
+  { donor: 6, hoursAgo: 3.5, status: "picked_up", message: null, items: [I("Prepared fries and shakes mix", 30, "lbs", 30, "refrigerated", "medium")], driver: 3, vehicle: 0, provider: 3 },
 
   // Claimed, driver and vehicle assigned, waiting on pickup
   { donor: 0, hoursAgo: 3.5, status: "claimed", message: "Lots of produce today. 10 cases, some bagged salad, ready after 3", items: [I("Produce", 10, "cases", 300, "refrigerated", "medium"), I("Bagged salad", 20, "bags", 15, "refrigerated", "high")], driver: 0, vehicle: 1 },

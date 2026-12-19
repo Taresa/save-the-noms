@@ -3,7 +3,7 @@ import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // Shared value sets. Kept as const arrays so the UI and AI output validation can reuse them.
 export const DONOR_TYPES = ["restaurant", "grocer", "caterer", "hotel", "wholesaler", "farm", "event_center"] as const;
-export const PROVIDER_TYPES = ["food_bank", "meal_site", "shelter", "senior_services", "community_org"] as const;
+export const PROVIDER_TYPES = ["warehouse", "food_bank", "meal_site", "shelter", "senior_services", "community_org"] as const;
 export const VEHICLE_TYPES = ["van", "box_truck"] as const;
 export const STORAGE_TYPES = ["ambient", "refrigerated", "frozen"] as const;
 export const PERISHABILITY = ["high", "medium", "low"] as const;

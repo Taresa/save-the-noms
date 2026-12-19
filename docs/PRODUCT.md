@@ -47,6 +47,8 @@ A single shared workspace where a donation moves through one pipeline: **Posted 
 2. **Match suggestions.** Rank recipient food providers for each donation (need, capacity, distance, food type, time to expiry). The dispatcher approves.
 3. **Drafted communications.** Pickup confirmations, delivery notices, driver briefs. A person reviews them before sending.
 
+**Destinations:** a load can be delivered to a food provider or to the rescue organization's own warehouse. v1 treats a delivery to the warehouse as a final stop. Tracking the second leg out to a provider is deferred (see [ROADMAP.md](../ROADMAP.md), "Routing").
+
 **Impact summary:** pounds rescued, time to claim, and coordinator time saved (simulated in the demo).
 
 ### Principles

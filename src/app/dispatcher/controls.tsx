@@ -82,10 +82,10 @@ export function ClaimForm(props: {
       </label>
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-stone-700">
-          Destination <span className="font-normal text-stone-500">(optional, can be set later)</span>
+          Destination <span className="font-normal text-stone-500">(optional; set it any time before delivery)</span>
         </span>
         <select name="providerId" defaultValue="" className={field}>
-          <option value="">Decide later</option>
+          <option value="">Not chosen yet</option>
           {props.providers.map((p) => (
             <option key={p.id} value={p.id} disabled={!storageOk(p, props.storage)}>
               {providerLabel(p, props.storage)}
