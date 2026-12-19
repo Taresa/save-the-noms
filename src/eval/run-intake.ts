@@ -17,6 +17,8 @@ const flag = (name: string) => {
 };
 if (flag("model")) process.env.INTAKE_MODEL = flag("model");
 const only = flag("only")?.split(",");
+const tag = flag("tag");
+const label = flag("label"); // appended to the report filename, e.g. "before-fix"
 
 // Price per million tokens (input, output), from the published rates.
 const PRICES: Record<string, [number, number]> = {
@@ -58,8 +60,8 @@ type CaseGrade = {
 
 async function main() {
   const { extractDonation, INTAKE_MODEL, snapTo, READY_OPTIONS } = await import("../lib/ai/intake");
-  const cases = only ? CASES.filter((c) => only.includes(c.id)) : CASES;
-  if (!cases.length) throw new Error("No cases matched --only.");
+  const cases = CASES.filter((c) => (!only || only.includes(c.id)) && (!tag || c.tags.includes(tag)));
+  if (!cases.length) throw new Error("No cases matched --only / --tag.");
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not set. Run through npm so .env.local is loaded.");
 
   console.log(`Model: ${INTAKE_MODEL} · ${cases.length} cases`);
@@ -196,6 +198,7 @@ async function main() {
 
   // ---- Report files ----
   const stamp = new Date().toISOString().slice(0, 10);
+  const suffix = [tag, only && !tag ? "subset" : undefined, label].filter(Boolean).map((p) => `-${p}`).join("");
   mkdirSync("docs/eval", { recursive: true });
   const md = [
     `# Intake eval: ${INTAKE_MODEL}`,
@@ -214,10 +217,10 @@ async function main() {
     failures.length ? lines.join("\n") : "None.",
     ``,
   ].join("\n");
-  writeFileSync(`docs/eval/intake-${INTAKE_MODEL}.md`, md);
+  writeFileSync(`docs/eval/intake-${INTAKE_MODEL}${suffix}.md`, md);
   mkdirSync("eval-results", { recursive: true });
-  writeFileSync(`eval-results/intake-${INTAKE_MODEL}-${stamp}.json`, JSON.stringify({ summary, perf, grades }, null, 2));
-  console.log(`\nWrote docs/eval/intake-${INTAKE_MODEL}.md`);
+  writeFileSync(`eval-results/intake-${INTAKE_MODEL}${suffix}-${stamp}.json`, JSON.stringify({ summary, perf, grades }, null, 2));
+  console.log(`\nWrote docs/eval/intake-${INTAKE_MODEL}${suffix}.md`);
 }
 
 main().catch((e) => {
