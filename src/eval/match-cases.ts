@@ -396,8 +396,8 @@ function add(c: Omit<MatchCase, "request"> & { request: MatchRequest }) {
   const boxes = dest("Emergency Food Boxes", { miles: 3, acceptsPrepared: false, needProfile: "General emergency food boxes" });
   add({
     id: "h-indirect-need",
-    why: "Tofu and hummus: the stated need never says tofu, but a vegan meal is the natural home. The meat-short pantry is the wrong fit.",
-    request: load([item("Firm tofu", 10, "cases", 100, "refrigerated", "medium"), item("Hummus", 6, "cases", 60, "refrigerated", "medium")], "refrigerated", 72, [vegan, meat, boxes]),
+    why: "Tofu and fresh spinach: the stated need never says tofu, but a vegan meal is the natural home. The meat-short pantry is the wrong fit. (Originally tofu and hummus; hummus is arguably prepared food, which made the label ambiguous, so it was swapped for an unambiguous item after the first run.)",
+    request: load([item("Firm tofu", 10, "cases", 100, "refrigerated", "medium"), item("Fresh spinach", 6, "cases", 60, "refrigerated", "high")], "refrigerated", 72, [vegan, meat, boxes]),
     top: [vegan.id],
     prepared: false,
     tags: ["hard", "need"],

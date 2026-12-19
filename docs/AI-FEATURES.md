@@ -10,9 +10,9 @@ Product context is in [PRODUCT.md](PRODUCT.md). Future ideas are in [../ROADMAP.
 |---|---|---|---|---|
 | [Intake reader](#1-intake-reader) | Built | Donor | Turn a free-text message into items, weights, storage, spoilage, and pickup timing | The donor reviews and edits every field before posting |
 | [Destination suggestions](#2-destination-suggestions) | Built | Dispatcher | Rank up to three destinations and say why | The dispatcher chooses where the food goes |
-| Drafted messages | Not built | Dispatcher | Draft pickup confirmations, delivery notices, driver briefs | A person would review before anything is sent |
+| [Drafted messages](#3-drafted-messages) | Built, not yet evaluated | Dispatcher | Draft pickup confirmations, delivery notices, driver briefs | The dispatcher reviews, edits and copies; nothing is sent |
 
-Defaults: both built features use `claude-opus-5-5` at low effort. `INTAKE_MODEL` and `MATCH_MODEL` change the model without a code edit.
+Defaults: all three features use `claude-opus-5-5` at low effort. `INTAKE_MODEL`, `MATCH_MODEL` and `DRAFT_MODEL` change the model without a code edit.
 
 ## What is deliberately not AI
 
@@ -65,9 +65,26 @@ Defaults: both built features use `claude-opus-5-5` at low effort. `INTAKE_MODEL
 
 **Cost and speed:** about 1.1¢ per suggestion on Opus, 2 to 5 seconds.
 
-## 3. Drafted messages (not built)
+## 3. Drafted messages
 
-Planned: draft a pickup confirmation to the donor, a delivery notice to the destination, and a driver brief, all shown to a person for review before anything would be sent. Real sending is a non-goal for v1, so this would produce drafts only.
+**What the dispatcher sees:** a "Draft a message" section on a claimed or picked-up donation that has a driver, with three buttons: pickup confirmation to the donor, delivery notice to the destination (needs a destination chosen), and a driver brief. The draft appears in an editable subject and message box, with who it is addressed to, any warnings from the code check, and a "Copy message" button. Nothing is sent from the app.
+
+**Input:** facts gathered and formatted in code: the donor and destination contacts, driver, vehicle, items and quantities, total weight, strictest storage, pickup window, and the deliver-by time. Times are already in Pacific time as text, so the model copies them. The donor's original message is not sent.
+
+**Output:** a subject line and a plain-text body, signed "Save the Noms dispatch".
+
+**What the prompt asks:** use only the facts given, copy times, names and phone numbers exactly, mention every item, never promise an arrival time (only the pickup window and the deliver-by time are known), keep it short and plain.
+
+**What code enforces:**
+- No draft until the donation is claimed with a driver; the destination notice also needs a destination.
+- After the model writes, code checks that the key facts appear (pickup times, driver name, deliver-by time, weight, and for the driver brief the donor's name and phone) and that any phone number in the text is one of the contacts on file. Problems show as a warning above the Copy button. They are not fixed silently.
+- A daily cap applies. If the AI is unavailable the dispatcher writes the message by hand, as before.
+
+**Human checkpoint:** the dispatcher reads, edits and copies. Copying unchanged text is logged as "accepted"; copying edited text as "edited".
+
+**Evaluation:** none yet. It needs a small set that checks facts against the data (times, amounts, names), tone, and that nothing is invented. Model default is Opus 5.5 at low effort like the other features, and `DRAFT_MODEL` changes it; drafting from supplied facts is the likeliest place for Haiku 5.5 to be good enough, which only an eval can show.
+
+**Known limits:** no street addresses exist in the data, so drafts have area names only. Messages are not sent, translated, or tracked for replies.
 
 ## Shared controls
 

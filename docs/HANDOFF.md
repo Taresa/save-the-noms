@@ -10,7 +10,7 @@ Goals that shape decisions: be a convincing live demo, show product judgment (hu
 
 ## State
 
-Branch `init-git-repo` (main branch is `main`). Latest commit `326cc64`.
+Branch `init-git-repo` (main branch is `main`). Drafted messages and the `h-indirect-need` fix are uncommitted.
 
 **Built**
 - Landing page and role switcher (Donor, Dispatcher, Driver).
@@ -19,10 +19,11 @@ Branch `init-git-repo` (main branch is `main`). Latest commit `326cc64`.
 - Donor page with AI intake (free text to structured items, flags, questions).
 - Driver page (mobile-first).
 - AI destination suggestions on the dispatcher forms.
+- Drafted messages on the dispatcher detail panel (pickup confirmation, delivery notice, driver brief; copy-out only). Code: `src/lib/ai/draft*.ts`, `src/app/dispatcher/draft*.ts*`.
 - Two eval harnesses with reports.
 
 **Not built** (in rough priority order, see "Next steps")
-- Drafted messages (third AI feature in PRODUCT.md).
+- An eval for drafted messages (the feature is built but has never been run against the API).
 - A real README (still the create-next-app default).
 - Deployment, a no-API-key demo mode, a demo recording, the impact summary.
 
@@ -75,7 +76,7 @@ Next.js 16.5 (App Router, Turbopack, **Cache Components and Partial Prefetching 
 
 Protocol used, worth keeping: write fresh cases before touching the prompt, baseline, change one thing, re-run, record misses honestly, never edit a label after seeing a run unless it was wrong (and say so). Known weaknesses are listed in each summary; the main ones are that the answer keys are one person's judgment, runs are single, and Opus hasn't been re-run on all intake cases since the last prompt changes (about 27 older cases, roughly 75 cents for a full run). A perfect Opus score on the match sets means the sets are too easy, not that matching is solved.
 
-Known label issues, left as written: `h-pizza-late` (weight range lower than the prompt's own tray-weight rule), `banquet-hot` (expects one combined item and an unambiguous ready time), `h-indirect-need` (hummus is arguably prepared food).
+Known label issues, left as written: `h-pizza-late` (weight range lower than the prompt's own tray-weight rule), `banquet-hot` (expects one combined item and an unambiguous ready time), (`h-indirect-need` was fixed: hummus swapped for spinach, not yet re-run).
 
 ## Next steps
 

@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { loadBoard, type Board, type DonationView } from "@/lib/queries";
 import { STATUS_LABEL, STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency, type Urgency } from "@/lib/format";
 import { AdvanceButton, ClaimForm, ProviderForm } from "./controls";
+import { MessageDrafts } from "./drafts";
 
 const URGENCY_STYLE: Record<Urgency, string> = {
   overdue: "bg-red-100 text-red-800",
@@ -181,6 +182,10 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
           {d.status === "claimed" && <AdvanceButton donationId={d.id} to="picked_up" label="Mark picked up" />}
           {d.status === "picked_up" && <AdvanceButton donationId={d.id} to="delivered" label="Mark delivered" />}
         </section>
+      )}
+
+      {(d.status === "claimed" || d.status === "picked_up") && a?.driver && (
+        <MessageDrafts key={`${d.id}-${a.provider?.id ?? "none"}`} donationId={d.id} hasDestination={!!a.provider} />
       )}
 
       <section>
