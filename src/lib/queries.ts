@@ -1,0 +1,86 @@
+import { db, schema } from "@/db";
+
+type Donor = typeof schema.donors.$inferSelect;
+type Driver = typeof schema.drivers.$inferSelect;
+type Vehicle = typeof schema.vehicles.$inferSelect;
+type Provider = typeof schema.foodProviders.$inferSelect;
+type Item = typeof schema.donationItems.$inferSelect;
+type DonationRow = typeof schema.donations.$inferSelect;
+export type Storage = (typeof schema.STORAGE_TYPES)[number];
+
+export type DonationView = DonationRow & {
+  donor: Donor;
+  items: Item[];
+  totalLbs: number;
+  storage: Storage; // strictest requirement across all items
+  assignment: { driver: Driver | null; vehicle: Vehicle | null; provider: Provider | null } | null;
+};
+
+export type Board = {
+  donations: DonationView[];
+  drivers: (Driver & { activePickups: number })[];
+  vehicles: (Vehicle & { activePickups: number })[];
+  providers: Provider[];
+};
+
+const STORAGE_RANK: Record<Storage, number> = { ambient: 0, refrigerated: 1, frozen: 2 };
+
+export function strictestStorage(items: Pick<Item, "storageType">[]): Storage {
+  return items.reduce<Storage>((acc, i) => (STORAGE_RANK[i.storageType] > STORAGE_RANK[acc] ? i.storageType : acc), "ambient");
+}
+
+/** Whether a vehicle or provider can handle a storage requirement. */
+export function canStore(cap: { refrigerated?: boolean; freezer?: boolean; hasRefrigeration?: boolean; hasFreezer?: boolean }, need: Storage) {
+  const fridge = cap.refrigerated ?? cap.hasRefrigeration ?? false;
+  const freezer = cap.freezer ?? cap.hasFreezer ?? false;
+  if (need === "frozen") return freezer;
+  if (need === "refrigerated") return fridge || freezer;
+  return true;
+}
+
+export async function loadBoard(): Promise<Board> {
+  const [donations, items, donors, assignments, drivers, vehicles, providers] = await Promise.all([
+    db.select().from(schema.donations),
+    db.select().from(schema.donationItems),
+    db.select().from(schema.donors),
+    db.select().from(schema.assignments),
+    db.select().from(schema.drivers),
+    db.select().from(schema.vehicles),
+    db.select().from(schema.foodProviders),
+  ]);
+
+  const donorById = new Map(donors.map((d) => [d.id, d]));
+  const driverById = new Map(drivers.map((d) => [d.id, d]));
+  const vehicleById = new Map(vehicles.map((v) => [v.id, v]));
+  const providerById = new Map(providers.map((p) => [p.id, p]));
+
+  const views: DonationView[] = donations.map((d) => {
+    const dItems = items.filter((i) => i.donationId === d.id);
+    const a = assignments.find((x) => x.donationId === d.id);
+    return {
+      ...d,
+      donor: donorById.get(d.donorId)!,
+      items: dItems,
+      totalLbs: dItems.reduce((sum, i) => sum + i.estimatedLbs, 0),
+      storage: strictestStorage(dItems),
+      assignment: a
+        ? {
+            driver: a.driverId ? driverById.get(a.driverId) ?? null : null,
+            vehicle: a.vehicleId ? vehicleById.get(a.vehicleId) ?? null : null,
+            provider: a.foodProviderId ? providerById.get(a.foodProviderId) ?? null : null,
+          }
+        : null,
+    };
+  });
+
+  // Count of in-flight pickups per driver and vehicle, shown to help the dispatcher balance work.
+  const activeIds = new Set(views.filter((v) => v.status === "claimed" || v.status === "picked_up").map((v) => v.id));
+  const active = assignments.filter((a) => activeIds.has(a.donationId));
+
+  return {
+    donations: views,
+    drivers: drivers.map((d) => ({ ...d, activePickups: active.filter((a) => a.driverId === d.id).length })),
+    vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length })),
+    providers,
+  };
+}

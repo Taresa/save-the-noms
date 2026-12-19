@@ -1,0 +1,112 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import { canStore, strictestStorage } from "@/lib/queries";
+
+// Demo app: there is no authentication. A real deployment would verify the caller's role here.
+
+export type ActionState = { error?: string; ok?: boolean };
+
+const id = z.coerce.number().int().positive();
+
+async function loadDonation(donationId: number) {
+  const [donation] = await db.select().from(schema.donations).where(eq(schema.donations.id, donationId));
+  if (!donation) return null;
+  const items = await db.select().from(schema.donationItems).where(eq(schema.donationItems.donationId, donationId));
+  const [assignment] = await db.select().from(schema.assignments).where(eq(schema.assignments.donationId, donationId));
+  return {
+    donation,
+    assignment,
+    storage: strictestStorage(items),
+    totalLbs: items.reduce((s, i) => s + i.estimatedLbs, 0),
+  };
+}
+
+async function providerProblem(providerId: number, storage: "ambient" | "refrigerated" | "frozen") {
+  const [provider] = await db.select().from(schema.foodProviders).where(eq(schema.foodProviders.id, providerId));
+  if (!provider) return "That food provider no longer exists.";
+  if (!canStore(provider, storage)) return `${provider.name} can't store ${storage} food.`;
+  return null;
+}
+
+/** Claim a posted donation: assign a driver and vehicle, and optionally a destination. */
+export async function claimDonation(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z
+    .object({
+      donationId: id,
+      driverId: id,
+      vehicleId: id,
+      providerId: id.optional().or(z.literal("").transform(() => undefined)),
+    })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Choose a driver and a vehicle." };
+  const { donationId, driverId, vehicleId, providerId } = parsed.data;
+
+  const loaded = await loadDonation(donationId);
+  if (!loaded) return { error: "Donation not found." };
+  if (loaded.donation.status !== "posted") return { error: "This donation has already been claimed." };
+
+  const [driver] = await db.select().from(schema.drivers).where(eq(schema.drivers.id, driverId));
+  const [vehicle] = await db.select().from(schema.vehicles).where(eq(schema.vehicles.id, vehicleId));
+  if (!driver || !vehicle) return { error: "Driver or vehicle not found." };
+
+  if (!driver.foodHandlerCard) return { error: `${driver.name} doesn't have a food handler card yet.` };
+  if (vehicle.type === "box_truck" && !driver.boxTruckQualified) return { error: `${driver.name} isn't qualified to drive the ${vehicle.name}.` };
+  if (!canStore(vehicle, loaded.storage)) return { error: `${vehicle.name} can't keep ${loaded.storage} food at temperature.` };
+  if (loaded.totalLbs > vehicle.capacityLbs) {
+    return { error: `${vehicle.name} holds ${vehicle.capacityLbs.toLocaleString("en-US")} lbs; this load is about ${Math.round(loaded.totalLbs).toLocaleString("en-US")} lbs.` };
+  }
+  if (providerId) {
+    const problem = await providerProblem(providerId, loaded.storage);
+    if (problem) return { error: problem };
+  }
+
+  await db.insert(schema.assignments).values({ donationId, driverId, vehicleId, foodProviderId: providerId ?? null });
+  await db.update(schema.donations).set({ status: "claimed", claimedAt: new Date() }).where(eq(schema.donations.id, donationId));
+  // Stay on the donation that was just claimed instead of falling back to the "most urgent" default.
+  redirect(`/dispatcher?donation=${donationId}`);
+}
+
+/** Set or change the destination for a claimed or picked-up donation. */
+export async function setProvider(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ donationId: id, providerId: id }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Choose a food provider." };
+  const { donationId, providerId } = parsed.data;
+
+  const loaded = await loadDonation(donationId);
+  if (!loaded?.assignment) return { error: "Claim this donation first." };
+  if (loaded.donation.status === "delivered") return { error: "This donation was already delivered." };
+
+  const problem = await providerProblem(providerId, loaded.storage);
+  if (problem) return { error: problem };
+
+  await db.update(schema.assignments).set({ foodProviderId: providerId }).where(eq(schema.assignments.id, loaded.assignment.id));
+  refresh();
+  return { ok: true };
+}
+
+/** Move a donation forward one step: claimed to picked up, or picked up to delivered. */
+export async function advanceDonation(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ donationId: id, to: z.enum(["picked_up", "delivered"]) }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid request." };
+  const { donationId, to } = parsed.data;
+
+  const loaded = await loadDonation(donationId);
+  if (!loaded) return { error: "Donation not found." };
+
+  const expected = to === "picked_up" ? "claimed" : "picked_up";
+  if (loaded.donation.status !== expected) return { error: "This donation isn't at the right step for that." };
+  if (to === "delivered" && !loaded.assignment?.foodProviderId) return { error: "Choose where this food is going before marking it delivered." };
+
+  const now = new Date();
+  await db
+    .update(schema.donations)
+    .set(to === "picked_up" ? { status: "picked_up", pickedUpAt: now } : { status: "delivered", deliveredAt: now })
+    .where(eq(schema.donations.id, donationId));
+  refresh();
+  return { ok: true };
+}
