@@ -82,6 +82,8 @@ export const donations = sqliteTable("donations", {
   claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
   pickedUpAt: integer("picked_up_at", { mode: "timestamp_ms" }),
   deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
+  // Set when the destination confirms the food arrived. Null until then, even after the driver marks it delivered.
+  receivedConfirmedAt: integer("received_confirmed_at", { mode: "timestamp_ms" }),
 });
 
 export const donationItems = sqliteTable("donation_items", {
