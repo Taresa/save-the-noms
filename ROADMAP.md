@@ -64,7 +64,7 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 ## Reporting
 | Idea | Why it matters | Status |
 |---|---|---|
-| **Export the metrics shown on feedspokane.org** (such as pounds rescued and the number of donors and food providers served) as CSV or JSON, computed from delivered loads in the app | Staff could update the public website from the app's numbers instead of tallying by hand. Which figures the site publishes, and how they're defined, needs checking with Feed Spokane before building | idea |
+| **Export the metrics shown on feedspokane.org** (such as pounds rescued and the number of donors and food providers served) as CSV or JSON, computed from delivered loads in the app | Staff could update the public website from the app's numbers instead of tallying by hand. Which figures the site publishes, and how they're defined, needs checking with Feed Spokane before building | done (2026-12-20): `/metrics` and `/api/metrics` export pounds rescued, average per week, donor locations, food banks and meal sites, and volunteer drivers, for a chosen period as CSV or JSON. The definitions are my reading of the website's labels (its numbers weren't readable when I checked) and still need confirming with Feed Spokane. People served and county statistics can't come from this app |
 | Per-provider and per-donor **delivery reports** for a date range | Thank-you letters, grant reports and donor tax receipts | idea |
 
 ## Intelligence
