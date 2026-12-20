@@ -4,6 +4,7 @@ const ROLES = [
   { href: "/donor", title: "Donor", body: "A restaurant or grocer posts surplus food in a sentence or two. No forms to hunt for.", status: "Ready to try" },
   { href: "/dispatcher", title: "Dispatcher", body: "See every donation by urgency, assign a driver and vehicle, and choose where the food goes.", status: "Ready to try" },
   { href: "/driver", title: "Driver", body: "A phone-friendly list of pickups with the details you need and one-tap status updates.", status: "Ready to try" },
+  { href: "/provider", title: "Food provider", body: "A pantry or meal site sees loads headed its way, accepts or declines each one, and tracks what it has received.", status: "Ready to try" },
 ] as const;
 
 export default function Home() {
@@ -19,7 +20,7 @@ export default function Home() {
           Choose a role to explore. There&apos;s no sign-in; switch roles any time from the top right.
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {ROLES.map((r) => (
           <Link key={r.href} href={r.href} className="rounded-card border border-line bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md">
             <h2 className="text-xl font-semibold text-ink">{r.title}</h2>

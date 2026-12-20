@@ -9,11 +9,15 @@ type Item = typeof schema.donationItems.$inferSelect;
 type DonationRow = typeof schema.donations.$inferSelect;
 export type Storage = (typeof schema.STORAGE_TYPES)[number];
 
+type RequestRow = typeof schema.destinationRequests.$inferSelect;
+
 export type DonationView = DonationRow & {
   donor: Donor;
   items: Item[];
   totalLbs: number;
   storage: Storage; // strictest requirement across all items
+  /** Newest request to the load's current destination, or null if the destination was never asked. */
+  request: RequestRow | null;
   assignment: { driver: Driver | null; vehicle: Vehicle | null; provider: Provider | null } | null;
 };
 
@@ -41,7 +45,7 @@ export function canStore(cap: { refrigerated?: boolean; freezer?: boolean; hasRe
 }
 
 export async function loadBoard(): Promise<Board> {
-  const [donations, items, donors, assignments, drivers, vehicles, providers] = await Promise.all([
+  const [donations, items, donors, assignments, drivers, vehicles, providers, requests] = await Promise.all([
     db.select().from(schema.donations),
     db.select().from(schema.donationItems),
     db.select().from(schema.donors),
@@ -49,6 +53,7 @@ export async function loadBoard(): Promise<Board> {
     db.select().from(schema.drivers),
     db.select().from(schema.vehicles),
     db.select().from(schema.foodProviders),
+    db.select().from(schema.destinationRequests),
   ]);
 
   const donorById = new Map(donors.map((d) => [d.id, d]));
@@ -59,8 +64,13 @@ export async function loadBoard(): Promise<Board> {
   const views: DonationView[] = donations.map((d) => {
     const dItems = items.filter((i) => i.donationId === d.id);
     const a = assignments.find((x) => x.donationId === d.id);
+    const request =
+      requests
+        .filter((r) => r.donationId === d.id && r.foodProviderId === a?.foodProviderId)
+        .sort((x, y) => y.id - x.id)[0] ?? null;
     return {
       ...d,
+      request,
       donor: donorById.get(d.donorId)!,
       items: dItems,
       totalLbs: dItems.reduce((sum, i) => sum + i.estimatedLbs, 0),

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { loadBoard, type Board, type DonationView } from "@/lib/queries";
 import { STATUS_LABEL, STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency, type Urgency } from "@/lib/format";
-import { AdvanceButton, ClaimForm, ProviderForm } from "./controls";
+import { AdvanceButton, AskButton, ClaimForm, ProviderForm } from "./controls";
 import { MessageDrafts } from "./drafts";
 
 const URGENCY_STYLE: Record<Urgency, string> = {
@@ -117,6 +117,24 @@ function Group({ title, hint, rows, selectedId, now, limit }: { title: string; h
   );
 }
 
+function DestinationAnswer({ d }: { d: DonationView }) {
+  const r = d.request;
+  const provider = d.assignment!.provider!;
+  return (
+    <div className="space-y-2 py-1">
+      {r?.status === "waiting" && <p className="font-medium text-amber-800">Asked {provider.name}. Waiting for their answer.</p>}
+      {r?.status === "accepted" && <p className="font-medium text-brand-strong">{provider.name} accepted this load.</p>}
+      {r?.status === "declined" && (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 font-medium text-red-800">
+          {provider.name} declined: {r.declineReason ?? "no reason given"}. Choose another destination below, or ask again.
+        </p>
+      )}
+      {!r && d.status !== "delivered" && <p className="text-muted">Not asked yet.</p>}
+      {(!r || r.status === "declined") && d.status !== "delivered" && <AskButton donationId={d.id} providerName={provider.name} declined={r?.status === "declined"} />}
+    </div>
+  );
+}
+
 function Detail({ d, board, now }: { d: DonationView; board: Board; now: number }) {
   const a = d.assignment;
   const timeline = [
@@ -175,6 +193,7 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
           <p className="text-muted">Driver: {a.driver?.name ?? "–"}</p>
           <p className="text-muted">Vehicle: {a.vehicle?.name ?? "–"}</p>
           <p className="text-muted">Destination: {a.provider ? `${a.provider.name} (${a.provider.area})` : "Not chosen yet"}</p>
+          {a.provider && <DestinationAnswer d={d} />}
           {a.provider && <p className="text-muted">Contact: {a.provider.contactName}, {a.provider.contactRole} · {a.provider.contactPhone}</p>}
         </section>
       )}

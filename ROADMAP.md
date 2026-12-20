@@ -29,11 +29,18 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 ## Destination confirmation
 | Idea | Why it matters | Status |
 |---|---|---|
-| Dispatcher **asks a destination if it can receive** this specific food at the projected arrival time (food type, amount, storage, ETA), and the destination **accepts or declines** in the app | Today a destination is chosen from stored facts, but the dispatcher has no way to know the staff are there, the fridge has space, or the delivery window works right now. Confirming before the driver leaves avoids wasted trips and food sitting on a truck | idea |
-| Let a destination **decline with a reason** (no space, closed, wrong food) or **counter** (later time, smaller amount) | Gives the dispatcher something to act on instead of silence | idea |
+| Dispatcher **asks a destination if it can receive** this specific food at the projected arrival time (food type, amount, storage, ETA), and the destination **accepts or declines** in the app | Today a destination is chosen from stored facts, but the dispatcher has no way to know the staff are there, the fridge has space, or the delivery window works right now. Confirming before the driver leaves avoids wasted trips and food sitting on a truck | partly done (2026-12-19): ask and accept/decline work; the request doesn't carry an ETA yet |
+| Let a destination **decline with a reason** (no space, closed, wrong food) or **counter** (later time, smaller amount) | Gives the dispatcher something to act on instead of silence | partly done (2026-12-19): decline with a reason works; counter-offers don't |
 | **Fall through to the next suggestion** when a destination declines or doesn't answer in time, and ask the next one | Keeps food moving with little dispatcher effort; builds on match suggestions already ranking the top three | idea |
-| Show the **answer status** (waiting, accepted, declined) on the dispatcher board, and block marking a load as delivered to a destination that declined | Makes the confirmation visible and enforceable | idea |
+| Show the **answer status** (waiting, accepted, declined) on the dispatcher board, and block marking a load as delivered to a destination that declined | Makes the confirmation visible and enforceable | done (2026-12-19): status shows on the dispatcher panel; delivery is blocked after a decline |
 | Record **response times and decline reasons** per destination and feed them back into match suggestions | A destination that often declines or answers slowly should rank lower; reasons reveal real constraints that the stored profile misses | idea |
+
+## Food provider page
+| Idea | Why it matters | Status |
+|---|---|---|
+| Provider page (`/provider`): loads awaiting an answer, loads on the way, and a "received from Feed Spokane" total | Gives providers a place to answer requests and see what they've received | done (2026-12-19) |
+| Show an **ETA** and the driver's contact on each request; let the provider mark a load as received | Lets the provider plan staff and storage, and gives a second confirmation of delivery | idea |
+| Provider **receiving hours and current storage room**, entered by the provider | Replaces guessing from stored facts when matching | idea |
 
 ## Volunteer coordination
 | Idea | Why it matters | Status |
@@ -50,6 +57,12 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 | Capture **constraints** on a request: cooking capability or equipment, food types they can prepare, quantity, dietary needs of the population served | A provider may only be able to cook certain foods, so matches must fit | idea |
 | Track **fulfillment progress** against a wish list (requested vs. pledged vs. delivered) | Shows what's still missing before the date | idea |
 | Feed wish lists into **match suggestions** | Gives the matching feature explicit demand, not just inferred need | idea |
+
+## Reporting
+| Idea | Why it matters | Status |
+|---|---|---|
+| **Export the metrics shown on feedspokane.org** (such as pounds rescued and the number of donors and food providers served) as CSV or JSON, computed from delivered loads in the app | Staff could update the public website from the app's numbers instead of tallying by hand. Which figures the site publishes, and how they're defined, needs checking with Feed Spokane before building | idea |
+| Per-provider and per-donor **delivery reports** for a date range | Thank-you letters, grant reports and donor tax receipts | idea |
 
 ## Intelligence
 | Idea | Why it matters | Status |

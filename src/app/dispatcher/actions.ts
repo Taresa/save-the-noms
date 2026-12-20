@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -94,6 +94,25 @@ export async function setProvider(_prev: ActionState, formData: FormData): Promi
   return { ok: true };
 }
 
+/** Ask the load's destination whether it can take this food. Waits for the provider's answer on their page. */
+export async function askDestination(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ donationId: id }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid request." };
+  const loaded = await loadDonation(parsed.data.donationId);
+  if (!loaded?.assignment?.foodProviderId) return { error: "Choose a destination first." };
+  if (loaded.donation.status === "delivered") return { error: "This donation was already delivered." };
+
+  const providerId = loaded.assignment.foodProviderId;
+  const [latest] = (
+    await db.select().from(schema.destinationRequests).where(and(eq(schema.destinationRequests.donationId, parsed.data.donationId), eq(schema.destinationRequests.foodProviderId, providerId)))
+  ).sort((a, b) => b.id - a.id);
+  if (latest && latest.status !== "declined") return { error: latest.status === "waiting" ? "Already asked. Waiting for their answer." : "They already accepted." };
+
+  await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId });
+  refresh();
+  return { ok: true };
+}
+
 /** Move a donation forward one step: claimed to picked up, or picked up to delivered. */
 export async function advanceDonation(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = z.object({ donationId: id, to: z.enum(["picked_up", "delivered"]) }).safeParse(Object.fromEntries(formData));
@@ -106,6 +125,14 @@ export async function advanceDonation(_prev: ActionState, formData: FormData): P
   const expected = to === "picked_up" ? "claimed" : "picked_up";
   if (loaded.donation.status !== expected) return { error: "This donation isn't at the right step for that." };
   if (to === "delivered" && !loaded.assignment?.foodProviderId) return { error: "This load has no destination yet. Ask the dispatcher to choose where the food is going." };
+
+  if (to === "delivered") {
+    const providerId = loaded.assignment!.foodProviderId!;
+    const [latest] = (
+      await db.select().from(schema.destinationRequests).where(and(eq(schema.destinationRequests.donationId, donationId), eq(schema.destinationRequests.foodProviderId, providerId)))
+    ).sort((a, b) => b.id - a.id);
+    if (latest?.status === "declined") return { error: "The destination declined this load. A different destination needs to be chosen before it can be delivered." };
+  }
 
   const now = new Date();
   await db
