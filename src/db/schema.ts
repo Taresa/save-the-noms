@@ -8,7 +8,9 @@ export const VEHICLE_TYPES = ["van", "box_truck"] as const;
 export const STORAGE_TYPES = ["ambient", "refrigerated", "frozen"] as const;
 export const PERISHABILITY = ["high", "medium", "low"] as const;
 export const DONATION_STATUSES = ["posted", "claimed", "picked_up", "delivered"] as const;
-export const REQUEST_STATUSES = ["waiting", "accepted", "declined"] as const;
+export const REQUEST_STATUSES = ["waiting", "accepted", "declined", "countered"] as const;
+// A provider that can't take a load at the expected time can offer a later arrival, this many minutes after it.
+export const COUNTER_DELAYS_MIN = [30, 60, 120, 240] as const;
 export const DECLINE_REASONS = ["No space", "Closed at that time", "Wrong kind of food", "Other"] as const;
 export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
 export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
@@ -117,6 +119,8 @@ export const destinationRequests = sqliteTable("destination_requests", {
   declineReason: text("decline_reason", { enum: DECLINE_REASONS }),
   // Estimated arrival at the destination when the request was made. Null on requests made before this existed.
   expectedArrivalAt: integer("expected_arrival_at", { mode: "timestamp_ms" }),
+  // The later arrival the provider offered, while status is "countered". Becomes expectedArrivalAt once the dispatcher accepts it.
+  counterArrivalAt: integer("counter_arrival_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
   respondedAt: integer("responded_at", { mode: "timestamp_ms" }),
 });

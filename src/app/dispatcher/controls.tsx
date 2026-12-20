@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { advanceDonation, askDestination, claimDonation, setProvider, type ActionState } from "./actions";
+import { acceptCounter, advanceDonation, askDestination, claimDonation, setProvider, type ActionState } from "./actions";
 import { overlappingBookings, type Booking } from "@/lib/rules";
 import { formatTime } from "@/lib/format";
 import { suggestDestinations, type MatchActionResult } from "./ai-actions";
@@ -273,6 +273,19 @@ export function AskButton(props: { donationId: number; providerName: string; dec
       <Message state={state} />
       <button type="submit" disabled={pending} className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50">
         {pending ? "Asking…" : props.declined ? `Ask ${props.providerName} again` : `Ask ${props.providerName} if they can take it`}
+      </button>
+    </form>
+  );
+}
+
+export function AcceptCounterButton(props: { donationId: number; label: string }) {
+  const [state, action, pending] = useActionState(acceptCounter, none);
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="donationId" value={props.donationId} />
+      <Message state={state} />
+      <button type="submit" disabled={pending} className={primary}>
+        {pending ? "Saving…" : props.label}
       </button>
     </form>
   );

@@ -142,7 +142,11 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
             {coming.map((d) => (
               <Load key={d.id} d={d} now={now}>
                 <p className="text-sm text-muted">
-                  {d.request?.status === "accepted" ? "You accepted this load." : "Heading your way; the dispatcher hasn't asked for an answer."} Status: {d.status === "picked_up" ? "picked up, on the way" : "claimed, waiting for pickup"}.
+                  {d.request?.status === "accepted"
+                    ? "You accepted this load."
+                    : d.request?.status === "countered" && d.request.counterArrivalAt
+                      ? `You offered to take it around ${formatTime(d.request.counterArrivalAt)}. Waiting for the dispatcher.`
+                      : "Heading your way; the dispatcher hasn't asked for an answer."} Status: {d.status === "picked_up" ? "picked up, on the way" : "claimed, waiting for pickup"}.
                 </p>
                 {d.request?.status === "accepted" && <Arrival d={d} />}
               </Load>
