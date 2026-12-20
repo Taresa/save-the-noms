@@ -18,6 +18,8 @@ export type DonationView = DonationRow & {
   storage: Storage; // strictest requirement across all items
   /** Newest request to the load's current destination, or null if the destination was never asked. */
   request: RequestRow | null;
+  /** Other destinations that already declined this load, oldest first. */
+  declinedBefore: { providerName: string; reason: string | null }[];
   assignment: { driver: Driver | null; vehicle: Vehicle | null; provider: Provider | null } | null;
 };
 
@@ -68,9 +70,17 @@ export async function loadBoard(): Promise<Board> {
       requests
         .filter((r) => r.donationId === d.id && r.foodProviderId === a?.foodProviderId)
         .sort((x, y) => y.id - x.id)[0] ?? null;
+    const declinedBefore = requests
+      .filter((r) => r.donationId === d.id && r.status === "declined" && r.foodProviderId !== a?.foodProviderId)
+      .sort((x, y) => x.id - y.id)
+      .flatMap((r) => {
+        const p = providerById.get(r.foodProviderId);
+        return p ? [{ providerName: p.name, reason: r.declineReason }] : [];
+      });
     return {
       ...d,
       request,
+      declinedBefore,
       donor: donorById.get(d.donorId)!,
       items: dItems,
       totalLbs: dItems.reduce((sum, i) => sum + i.estimatedLbs, 0),

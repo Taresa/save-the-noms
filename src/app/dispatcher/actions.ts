@@ -97,7 +97,7 @@ export async function setProvider(_prev: ActionState, formData: FormData): Promi
 
 /** Ask the load's destination whether it can take this food. Waits for the provider's answer on their page. */
 export async function askDestination(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = z.object({ donationId: id }).safeParse(Object.fromEntries(formData));
+  const parsed = z.object({ donationId: id, autoFallThrough: z.literal("on").optional() }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Invalid request." };
   const loaded = await loadDonation(parsed.data.donationId);
   if (!loaded?.assignment?.foodProviderId) return { error: "Choose a destination first." };
@@ -115,7 +115,7 @@ export async function askDestination(_prev: ActionState, formData: FormData): Pr
     donor && provider && (loaded.donation.status === "claimed" || loaded.donation.status === "picked_up")
       ? new Date(estimateArrival({ status: loaded.donation.status, pickupEnd: loaded.donation.pickupEnd.getTime() }, donor, provider, Date.now()))
       : null;
-  await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId, expectedArrivalAt });
+  await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId, expectedArrivalAt, autoFallThrough: parsed.data.autoFallThrough === "on" });
   refresh();
   return { ok: true };
 }

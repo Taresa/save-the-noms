@@ -270,6 +270,10 @@ export function AskButton(props: { donationId: number; providerName: string; dec
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="donationId" value={props.donationId} />
+      <label className="flex items-start gap-2 text-sm text-ink-soft">
+        <input type="checkbox" name="autoFallThrough" className="mt-0.5" />
+        <span>If they decline, automatically ask the next best destination</span>
+      </label>
       <Message state={state} />
       <button type="submit" disabled={pending} className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50">
         {pending ? "Asking…" : props.declined ? `Ask ${props.providerName} again` : `Ask ${props.providerName} if they can take it`}

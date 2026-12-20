@@ -64,6 +64,30 @@ function Stats({ board, now }: { board: Board; now: number }) {
   );
 }
 
+const REQUEST_LABEL = {
+  waiting: ["Asked, waiting", "bg-amber-100 text-amber-900"],
+  accepted: ["Accepted", "bg-brand-soft text-brand-strong"],
+  declined: ["Declined", "bg-red-100 text-red-800"],
+  countered: ["Offered a later time", "bg-amber-100 text-amber-900"],
+} as const;
+
+/** Who is taking the load, and where they stand: shown on every card once a destination is chosen. */
+function DestinationLine({ d }: { d: DonationView }) {
+  if (d.status === "posted") return null;
+  const p = d.assignment?.provider;
+  if (!p) return <p className="mt-2 text-sm text-amber-800">No destination chosen yet</p>;
+  const label = d.status === "delivered" ? "Delivered to" : d.status === "picked_up" ? "On the way to" : "Destination";
+  const answer = d.status === "delivered" ? null : d.request ? REQUEST_LABEL[d.request.status] : (["Not asked yet", "bg-sunken text-muted"] as const);
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-ink-soft">
+      <span>
+        {label} <span className="font-medium text-ink">{p.name}</span> · {p.area}
+      </span>
+      {answer && <Chip className={answer[1]}>{answer[0]}</Chip>}
+    </p>
+  );
+}
+
 function Row({ d, selected, now }: { d: DonationView; selected: boolean; now: number }) {
   const summary = d.items.map((i) => i.description).join(", ");
   return (
@@ -86,14 +110,7 @@ function Row({ d, selected, now }: { d: DonationView; selected: boolean; now: nu
         <span>· {d.donor.area}</span>
         {d.assignment?.driver && <span>· {d.assignment.driver.name}</span>}
       </div>
-      {d.status === "picked_up" &&
-        (d.assignment?.provider ? (
-          <p className="mt-2 text-sm text-ink-soft">
-            On the way to <span className="font-medium text-ink">{d.assignment.provider.name}</span> · {d.assignment.provider.area}
-          </p>
-        ) : (
-          <p className="mt-2 text-sm font-medium text-amber-800">On the way, but no destination chosen yet</p>
-        ))}
+      <DestinationLine d={d} />
     </Link>
   );
 }
@@ -122,6 +139,13 @@ function DestinationAnswer({ d }: { d: DonationView }) {
   const provider = d.assignment!.provider!;
   return (
     <div className="space-y-2 py-1">
+      {d.declinedBefore.length > 0 && (
+        <p className="text-muted">
+          Already declined: {d.declinedBefore.map((x) => `${x.providerName}${x.reason ? ` (${x.reason})` : ""}`).join("; ")}.
+        </p>
+      )}
+      {r?.autoAsked && <p className="text-muted">Asked automatically after the previous destination declined.</p>}
+      {r?.status === "declined" && r.autoFallThrough && <p className="text-muted">Automatic fall-through found no other destination that can take this load.</p>}
       {r?.status === "waiting" && <p className="font-medium text-amber-800">Asked {provider.name}. Waiting for their answer.</p>}
       {r?.status === "accepted" && <p className="font-medium text-brand-strong">{provider.name} accepted this load.</p>}
       {r?.status === "countered" && r.counterArrivalAt && (

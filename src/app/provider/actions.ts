@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { fallThrough } from "@/lib/fall-through";
 import type { ActionState } from "../dispatcher/actions";
 
 // Demo app: there is no authentication. A real deployment would check the caller works for the requested provider.
@@ -35,6 +36,8 @@ export async function respondToRequest(_prev: ActionState, formData: FormData): 
     .update(schema.destinationRequests)
     .set({ status: decision, declineReason: decision === "declined" ? reason : null, counterArrivalAt, respondedAt: new Date(now) })
     .where(eq(schema.destinationRequests.id, requestId));
+  // The dispatcher opted in when asking: move on to the next best destination without waiting for them.
+  if (decision === "declined" && request.autoFallThrough) await fallThrough(request);
   refresh();
   return { ok: true };
 }
