@@ -115,6 +115,8 @@ export const destinationRequests = sqliteTable("destination_requests", {
   foodProviderId: integer("food_provider_id").notNull().references(() => foodProviders.id),
   status: text("status", { enum: REQUEST_STATUSES }).notNull().default("waiting"),
   declineReason: text("decline_reason", { enum: DECLINE_REASONS }),
+  // Estimated arrival at the destination when the request was made. Null on requests made before this existed.
+  expectedArrivalAt: integer("expected_arrival_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
   respondedAt: integer("responded_at", { mode: "timestamp_ms" }),
 });

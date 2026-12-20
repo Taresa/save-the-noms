@@ -39,7 +39,8 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 | Idea | Why it matters | Status |
 |---|---|---|
 | Provider page (`/provider`): loads awaiting an answer, loads on the way, and a "received from Feed Spokane" total | Gives providers a place to answer requests and see what they've received | done (2026-12-19) |
-| Show an **ETA** and the driver's contact on each request | Lets the provider plan staff and storage | idea |
+| Show an **ETA** and the driver's contact on each request | Lets the provider plan staff and storage | done (2026-12-19): estimated from the pickup window and straight-line distance, shown with the driver's name and phone |
+| Let the dispatcher **adjust the ETA**, and **refresh it** when the driver picks up or runs late | The estimate is fixed when the request is made; real traffic and delays aren't modeled | idea |
 | Provider **confirms a delivery was received**, after the driver or dispatcher marks it delivered | A second check on delivery; the dispatcher sees which deliveries are still unconfirmed | done (2026-12-19) |
 | **Remind** the dispatcher about deliveries unconfirmed after a set time, and let the provider report a problem (short, wrong food) instead of confirming | A load marked delivered that never arrived should surface quickly | idea |
 | Provider **receiving hours and current storage room**, entered by the provider | Replaces guessing from stored facts when matching | idea |
