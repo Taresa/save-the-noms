@@ -124,6 +124,7 @@ function DestinationAnswer({ d }: { d: DonationView }) {
     <div className="space-y-2 py-1">
       {r?.status === "waiting" && <p className="font-medium text-amber-800">Asked {provider.name}. Waiting for their answer.</p>}
       {r?.status === "accepted" && <p className="font-medium text-brand-strong">{provider.name} accepted this load.</p>}
+      {r?.expectedArrivalAt && r.status !== "declined" && <p className="text-muted">Told them to expect it around {formatTime(r.expectedArrivalAt)} (estimate).</p>}
       {r?.status === "declined" && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 font-medium text-red-800">
           {provider.name} declined: {r.declineReason ?? "no reason given"}. Choose another destination below, or ask again.

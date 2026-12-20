@@ -7,6 +7,33 @@ import { ConfirmReceivedForm, RespondForm } from "./respond-form";
 
 export const metadata = { title: "Food provider · Save the Noms" };
 
+const tel = (phone: string) => `tel:${phone.replace(/\D/g, "")}`;
+
+/** Expected arrival and who is driving, from the request. Older requests have no estimate. */
+function Arrival({ d }: { d: DonationView }) {
+  const driver = d.assignment?.driver;
+  const eta = d.request?.expectedArrivalAt;
+  if (!eta && !driver) return null;
+  return (
+    <p className="text-sm text-ink-soft">
+      {eta && (
+        <>
+          Expected around <span className="font-medium text-ink">{formatTime(eta)}</span> <span className="text-muted">(estimate)</span>.{" "}
+        </>
+      )}
+      {driver && (
+        <>
+          Driver: {driver.name},{" "}
+          <a href={tel(driver.phone)} className="font-medium text-brand-strong underline">
+            {driver.phone}
+          </a>
+          .
+        </>
+      )}
+    </p>
+  );
+}
+
 function Load({ d, now, hideSafety, children }: { d: DonationView; now: number; hideSafety?: boolean; children?: React.ReactNode }) {
   const left = d.safeBy.getTime() - now;
   const u = urgency(d.safeBy, now);
@@ -85,9 +112,8 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
           <ul className="space-y-3">
             {awaiting.map((d) => (
               <Load key={d.id} d={d} now={now}>
-                <p className="text-sm text-muted">
-                  The dispatcher is asking whether you can receive this. {d.assignment?.driver ? `${d.assignment.driver.name} is the driver.` : ""}
-                </p>
+                <p className="text-sm text-muted">The dispatcher is asking whether you can receive this.</p>
+                <Arrival d={d} />
                 <RespondForm requestId={d.request!.id} />
               </Load>
             ))}
@@ -118,6 +144,7 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
                 <p className="text-sm text-muted">
                   {d.request?.status === "accepted" ? "You accepted this load." : "Heading your way; the dispatcher hasn't asked for an answer."} Status: {d.status === "picked_up" ? "picked up, on the way" : "claimed, waiting for pickup"}.
                 </p>
+                {d.request?.status === "accepted" && <Arrival d={d} />}
               </Load>
             ))}
           </ul>

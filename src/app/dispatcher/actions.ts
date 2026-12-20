@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { recordMatchDecision } from "@/lib/ai/match-log";
 import { canStore, strictestStorage } from "@/lib/queries";
+import { estimateArrival } from "@/lib/rules";
 
 // Demo app: there is no authentication. A real deployment would verify the caller's role here.
 
@@ -108,7 +109,13 @@ export async function askDestination(_prev: ActionState, formData: FormData): Pr
   ).sort((a, b) => b.id - a.id);
   if (latest && latest.status !== "declined") return { error: latest.status === "waiting" ? "Already asked. Waiting for their answer." : "They already accepted." };
 
-  await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId });
+  const [donor] = await db.select().from(schema.donors).where(eq(schema.donors.id, loaded.donation.donorId));
+  const [provider] = await db.select().from(schema.foodProviders).where(eq(schema.foodProviders.id, providerId));
+  const expectedArrivalAt =
+    donor && provider && (loaded.donation.status === "claimed" || loaded.donation.status === "picked_up")
+      ? new Date(estimateArrival({ status: loaded.donation.status, pickupEnd: loaded.donation.pickupEnd.getTime() }, donor, provider, Date.now()))
+      : null;
+  await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId, expectedArrivalAt });
   refresh();
   return { ok: true };
 }
