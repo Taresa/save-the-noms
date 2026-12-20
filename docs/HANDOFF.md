@@ -1,6 +1,8 @@
 # Handoff
 
-Written 2026-12-19 for whoever picks this up next (a person or a new agent session). Read this first, then [PRODUCT.md](PRODUCT.md) and [AI-FEATURES.md](AI-FEATURES.md).
+Written 2026-12-19, updated 2026-12-20, for whoever picks this up next (a person or a new agent session). Read this first, then [PRODUCT.md](PRODUCT.md) and [AI-FEATURES.md](AI-FEATURES.md).
+
+Live site: https://save-the-noms.vercel.app. Repo: https://github.com/Taresa/save-the-noms.
 
 ## What this is
 
@@ -10,10 +12,10 @@ Goals that shape decisions: be a convincing live demo, show product judgment (hu
 
 ## State
 
-Branch `init-git-repo` (main branch is `main`). All work is committed as of the last commit on this branch (drafted messages, draft eval, `h-indirect-need` fix).
+Everything through PR #13 is merged to `main` (merge commit `36bd4f1`) and deployed to Vercel with Turso. Work happens on a branch per feature, then a PR, and merges only when the owner says so.
 
 **Built**
-- Landing page and role switcher (Donor, Dispatcher, Driver).
+- Landing page and role switcher (Donor, Dispatcher, Driver, Food provider).
 - Data model and seed (12 donors, 11 food providers including a warehouse, 6 drivers, 4 vehicles, 30 donations).
 - Dispatcher dashboard: urgency-sorted board, claim and assign with food-handler, box-truck, vehicle-capacity and cold-storage checks, destination, picked up, delivered.
 - Donor page with AI intake (free text to structured items, flags, questions).
@@ -21,10 +23,14 @@ Branch `init-git-repo` (main branch is `main`). All work is committed as of the 
 - AI destination suggestions on the dispatcher forms.
 - Drafted messages on the dispatcher detail panel (pickup confirmation, delivery notice, driver brief; copy-out only). Code: `src/lib/ai/draft*.ts`, `src/app/dispatcher/draft*.ts*`.
 - Three eval harnesses with reports (intake, matching, drafted messages).
+- Header strip "AI features enabled/disabled" (`src/components/ai-status.tsx`); when disabled it links to github.com/Taresa as the contact. On/off steps are in `AI-SWITCH.md`; deployment is in `DEPLOY.md`.
+- Double-booking warning in the claim form (amber, non-blocking), `overlappingBookings` in `src/lib/rules.ts` (PR #7).
+- Destination confirmation (PRs #8-#11): the dispatcher asks a food provider to take a load; on `/provider` the provider accepts, declines with a reason, or offers a later time (30, 60, 120 or 240 minutes); the dispatcher accepts the counter. Delivery is blocked while the latest answer is declined or countered. Providers also confirm receipt (`donations.receivedConfirmedAt`). Requests carry an ETA and the driver's phone. ETA is plain arithmetic in `estimateArrival`: pickup end plus 15 minutes loading plus distance x 1.3 / 30 mph, rounded up to 5 minutes. Table: `destinationRequests` in `src/db/schema.ts`; actions in `src/app/dispatcher/actions.ts` and `src/app/provider/actions.ts`.
+- Opt-in automatic fall-through (PR #12, `src/lib/fall-through.ts`): a checkbox on the ask; if the destination declines, the load moves to the next-ranked destination (the rules-based matching ranking minus already-asked providers) and a new waiting request is created. Dispatcher cards show the destination and its status.
+- Metrics export (PR #13): `/metrics` page and `GET /api/metrics?period=last-7-days|last-30-days|last-12-months|all|<year>&format=csv|json` (`src/lib/metrics.ts`). Six figures matching the 2025 Annual Report and feedspokane.org terms: pounds rescued, average pounds per week, food donor locations, community agencies served, vehicles used, deliveries completed. Definitions are the owner's reading and still need confirming with Feed Spokane.
 
-**Not built** (in rough priority order, see "Next steps")
-- A real README (still the create-next-app default).
-- Deployment, a no-API-key demo mode, a demo recording, the impact summary.
+**Not built** (see "Next steps")
+- A no-API-key canned demo mode beyond the rules-based sample mode (`sampleModeForced()`: no `ANTHROPIC_API_KEY` or `AI_MODE=sample`), a demo recording, the impact summary.
 
 **Drafted messages, in brief** (checked in a real browser on 2026-12-18: draft, edit, copy, logging as accepted, disabled delivery-notice button without a destination): pickup confirmation to the donor, delivery notice to the destination, driver brief. Code gathers and formats the facts (`draft-context.ts`), the model writes (`draft.ts`), code checks the result (facts present, subject at most 70 characters, no phone number that isn't on file) and shows warnings. Dispatcher edits and copies; nothing is sent. Logged as `message` in `ai_suggestions`. Env var `DRAFT_MODEL`.
 
@@ -50,6 +56,16 @@ Next.js 16.5 (App Router, Turbopack, **Cache Components and Partial Prefetching 
 - Typed route props (`PageProps<"/route">`) come from `npx next typegen`. `searchParams` is a Promise.
 - After submit, React resets forms, which once left a select showing a value that differed from its state (a food-safety risk on the donor form). The donor form submits through `startTransition` instead of the form `action` prop. Watch for it in any controlled form.
 - Starting `npm run dev` rewrites `next-env.d.ts`; restore it with `git checkout next-env.d.ts` before committing.
+- Route types are generated by `npm run build`; run it after adding a route or `PageProps<"/route">` fails.
+- Browser testing: use `http://localhost:3000` (https fails). Reseed afterward.
+
+## Production database (read before any schema change)
+
+- Schema change means `npm run db:push` against Turso **before** merging. The owner runs it in their own terminal and says so. Wait for that confirmation. Merging early broke the live site once (PR #10).
+- drizzle-kit falsely warns about data loss for `NOT NULL DEFAULT false` columns when the live table has rows. Choose "No, abort", run `ALTER TABLE ... ADD <col> integer DEFAULT false NOT NULL;` in the Turso SQL console, then confirm `db:push` says "No changes detected". **Never choose the truncate option.**
+- Changing an env var in Vercel needs a redeploy. After PR #11 a stale `DATABASE_AUTH_TOKEN` (the token had been rotated) produced "HTTP 400" on a plain select and looked like a missing column. Check the token before blaming the schema.
+- `npm run db:reset:live` wipes and reseeds Turso (reads `.env.turso`). It is the owner's to run. Live demo data has drifted from local testing; reset before sharing the link.
+- After each merge, check `/provider`, `/dispatcher`, `/driver`, `/donor` and `/metrics` on the live site for error digests.
 
 ## Key decisions already made (don't relitigate without a reason)
 
@@ -77,10 +93,12 @@ Known label issues, left as written: `h-pizza-late` (weight range lower than the
 
 Suggested order; the owner chooses.
 1. **Haiku as the draft default?** Haiku 5.5 matched Opus on the draft eval at about 1/40 the cost. Before switching: read its saved drafts in `eval-results/` for tone, add more cases, run it more than once. Also add a match case that checks cautions contain no internal ids or advice the app can't act on (splitting a load), and re-run `h-indirect-need` (now tofu and spinach).
-2. **README**: pitch, live link, screenshots or GIF, disclaimer, link to `AI-FEATURES.md` and the eval summaries.
-3. **Deploy**: Vercel plus Turso. Set `AI_DAILY_LIMIT` low for a public demo. Decide what the demo does with no key or when the cap is hit (a canned no-key mode is promised in PRODUCT.md but not built).
-4. **Demo recording** and an impact summary (pounds rescued, time to claim; simulated).
-5. Optional: dispatcher stat for AI acceptance rate (the data is already logged); run Opus on all intake cases; compute total weight in code from quantity times weight-per-unit (only matters if Haiku becomes the default for intake); polish: a vehicle name that already contains parentheses produces "Van 1 (refrigerated))" style double parentheses in drafts.
+2. **README** exists; keep it current and add screenshots or a GIF.
+3. **Deployed** (Vercel plus Turso). Keep `AI_DAILY_LIMIT` low for the public demo (20 per feature is about 70 cents a day at most). Decide what the demo does when the cap is hit.
+4. **Demo recording** and an impact summary (the `/metrics` export covers part of this; simulated data).
+5. **Provider and dispatch follow-ups** (none requested yet): dispatcher-adjustable ETA refreshed on pickup or lateness; reminders for unconfirmed deliveries and a provider "report a problem" option; fall-through when a destination doesn't answer in time (needs a scheduled job); smaller-amount counter-offers (needs load splitting); per-provider and per-donor delivery reports; inputs for volunteer hours, county or rural flag and trip mileage; confirming metric definitions with Feed Spokane.
+6. **Unverified in a browser:** a multi-decline fall-through chain and the "no other destination" message; "Ask again" after an offer; the stale-error clearing under "Mark delivered" (fixed by keying `AdvanceButton`, not confirmed visually); Download CSV click; requests created before ETAs existed.
+7. Optional: dispatcher stat for AI acceptance rate (the data is already logged); run Opus on all intake cases; compute total weight in code from quantity times weight-per-unit (only matters if Haiku becomes the default for intake); polish: a vehicle name that already contains parentheses produces "Van 1 (refrigerated))" style double parentheses in drafts.
 
 `ROADMAP.md` holds the owner's longer list of future ideas (vehicle capacity, routing, volunteer coordination, provider wish lists, destination confirmation, intelligence). Add to it when the owner floats an idea rather than letting it get lost.
 
@@ -91,10 +109,13 @@ Suggested order; the owner chooses.
 - Explain terms like "lint" when asked; the owner is a product manager, not a full-time engineer. Plain language, concrete next options, recommendation first.
 - Report evals honestly: say when a result is only a small single run, and say when a label might be wrong.
 - Keep `COMMANDS.md`, `ROADMAP.md`, and `AI-FEATURES.md` current when commands, ideas, or AI behavior change.
+- Per feature: branch, `npx tsc --noEmit`, `npx eslint src`, `npm run build` when routes change, test in the browser, commit, PR, merge only on the owner's word. A bare "merge it" does not cover a schema change that hasn't been pushed to Turso.
+- Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; PR bodies end with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
 ## Security and hygiene
 
 - The Anthropic key lives only in `.env.local` (git-ignored). An earlier key was pasted into chat and has been rotated. Never print, paste, or commit key contents, and never send the owner's personal details to external services.
+- A live Turso token was once pasted into chat. It was not used, and the owner rotated it. Credentials are the owner's to type in their own terminal; never run live-database commands with credentials supplied in chat (`DEPLOY.md` says the same).
 - `eval-results/`, `*.db`, `.env*` (except `.env.example`), and `.next` are git-ignored. `docs/eval/` reports are meant to be committed.
 - Windows notes: LF to CRLF warnings on commit are harmless. Avoid `python -` heredocs in the bash tool (one hung). To stop a stray dev server, find it by command line in PowerShell before killing it.
 - Claude Code auto-compact: the owner changed the Sonnet 5.5 window to 600k in `~/.claude/settings.json`. The running session still showed 400k; `/autocompact 600000` applies it (a literal `[auto|600000]` is rejected).
