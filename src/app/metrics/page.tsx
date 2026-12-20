@@ -24,7 +24,7 @@ async function MetricsView({ searchParams }: { searchParams: Promise<Record<stri
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Metrics export</h1>
         <p className="text-sm text-muted">
-          The figures Feed Spokane shows on its Impact page, worked out from delivered loads here. Download them to update the website or a report.
+          The figures Feed Spokane publishes on its Impact page and in its annual report, worked out from delivered loads here. Download them to update the website or a report.
         </p>
       </div>
 

@@ -1,9 +1,10 @@
 import type { Board } from "@/lib/queries";
 
 /**
- * The figures Feed Spokane shows on feedspokane.org/impact, computed from delivered loads in this app, so staff
- * could update the website (or an annual report) from the app instead of tallying by hand. Definitions are
- * deliberately plain and are included in every export, because the website doesn't say how its own numbers are counted.
+ * Figures Feed Spokane publishes (feedspokane.org/impact and its 2025 Annual Report, "Our Impact at a Glance"),
+ * computed from delivered loads in this app, so staff could update the website or a report from the app instead of
+ * tallying by hand. Definitions are deliberately plain and are included in every export, because Feed Spokane
+ * doesn't say how it counts its own numbers.
  */
 
 const DAY = 24 * 3600_000;
@@ -67,7 +68,7 @@ export function computeMetrics(board: Board, periodKey: string, now: number): Me
 
   const donors = new Set(inPeriod.map((d) => d.donor.id));
   const foodBanks = new Set(inPeriod.flatMap((d) => (d.assignment?.provider && d.assignment.provider.type !== "warehouse" ? [d.assignment.provider.id] : [])));
-  const drivers = new Set(inPeriod.flatMap((d) => (d.assignment?.driver ? [d.assignment.driver.id] : [])));
+  const vehicles = new Set(inPeriod.flatMap((d) => (d.assignment?.vehicle ? [d.assignment.vehicle.id] : [])));
 
   const metrics: Metric[] = [
     {
@@ -95,19 +96,20 @@ export function computeMetrics(board: Board, periodKey: string, now: number): Me
       shownOnSite: true,
     },
     {
-      metric: "local_food_banks",
+      metric: "community_agencies_served",
       value: foodBanks.size,
-      unit: "food providers",
-      siteLabel: "Local food banks and meal sites",
-      definition: "Food providers that received at least one delivered load in the period. The warehouse is not counted: it is Feed Spokane's own site, not a food bank.",
+      unit: "agencies",
+      siteLabel: "Community agencies served",
+      definition:
+        "Food providers (food banks, meal sites and other nonprofits) that received at least one delivered load in the period. The warehouse is not counted: it is Feed Spokane's own site. The annual report splits agencies into 'served weekly' and 'supplemental support' without saying how; this app can't reproduce that split.",
       shownOnSite: true,
     },
     {
-      metric: "volunteer_drivers",
-      value: drivers.size,
-      unit: "drivers",
-      siteLabel: "Dedicated volunteers",
-      definition: "Drivers who completed at least one delivered load in the period. The website's volunteer figure also includes people who sort and redistribute food, which this app doesn't track, so this is a lower number.",
+      metric: "vehicles_used",
+      value: vehicles.size,
+      unit: "vehicles",
+      siteLabel: "Rescue fleet (vans)",
+      definition: "Vehicles that carried at least one delivered load in the period. The annual report gives the size of the fleet (3 vans), not a per-period count, and the app's vehicle list can include a box truck.",
       shownOnSite: true,
     },
     {
@@ -138,9 +140,11 @@ export function toCsv(report: MetricsReport): string {
   return [COLUMNS.join(","), ...rows].join("\r\n") + "\r\n";
 }
 
-/** Figures on feedspokane.org that this app can't produce, so nobody expects them from the export. */
+/** Figures Feed Spokane publishes that this app can't produce, so nobody expects them from the export. */
 export const NOT_AVAILABLE = [
-  "Kids, families and seniors served (the app records which food provider received a load, not who they served)",
-  "Food insecurity and food waste statistics for Spokane (county-level figures from outside sources)",
-  "Facts from the annual report (such as the number of volunteers who sort and redistribute food)",
+  "Individuals served (the app records which food provider received a load, not how many people it served)",
+  "Volunteer hours, and the website's volunteer count (the app tracks which drivers made deliveries, not hours or sorting volunteers)",
+  "Miles driven (the app estimates distance per delivery but doesn't log trips)",
+  "Counties served, and rural versus urban deliveries (providers don't have a county or rural flag)",
+  "Hunger and food-waste statistics for the region, and financial figures (outside sources, not delivery data)",
 ] as const;

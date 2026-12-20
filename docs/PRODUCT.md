@@ -49,7 +49,7 @@ A single shared workspace where a donation moves through one pipeline: **Posted 
 
 **Destinations:** a load can be delivered to a food provider or to the rescue organization's own warehouse. v1 treats a delivery to the warehouse as a final stop. Tracking the second leg out to a provider is deferred (see [ROADMAP.md](../ROADMAP.md), "Routing").
 
-**Impact summary:** pounds rescued, time to claim, and coordinator time saved (simulated in the demo). A metrics export (`/metrics`, linked from the dispatcher page) works out the figures Feed Spokane shows on its Impact page (pounds rescued, weekly average, donor locations, food banks and meal sites, volunteer drivers) for a chosen period, as CSV or JSON, with each figure's definition included.
+**Impact summary:** pounds rescued, time to claim, and coordinator time saved (simulated in the demo). A metrics export (`/metrics`, linked from the dispatcher page) works out the figures Feed Spokane shows on its Impact page (pounds rescued, weekly average, donor locations, community agencies served, vehicles used) for a chosen period, as CSV or JSON, with each figure's definition included.
 
 ### Principles
 - **Human in the loop.** AI proposes and a person approves. Food safety makes wrong autonomous decisions costly.
