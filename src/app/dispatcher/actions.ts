@@ -131,7 +131,7 @@ export async function advanceDonation(_prev: ActionState, formData: FormData): P
     const [latest] = (
       await db.select().from(schema.destinationRequests).where(and(eq(schema.destinationRequests.donationId, donationId), eq(schema.destinationRequests.foodProviderId, providerId)))
     ).sort((a, b) => b.id - a.id);
-    if (latest?.status === "declined") return { error: "The destination declined this load. Ask the dispatcher to choose another." };
+    if (latest?.status === "declined") return { error: "The destination declined this load. A different destination needs to be chosen before it can be delivered." };
   }
 
   const now = new Date();
