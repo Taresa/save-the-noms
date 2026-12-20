@@ -8,6 +8,8 @@ export const VEHICLE_TYPES = ["van", "box_truck"] as const;
 export const STORAGE_TYPES = ["ambient", "refrigerated", "frozen"] as const;
 export const PERISHABILITY = ["high", "medium", "low"] as const;
 export const DONATION_STATUSES = ["posted", "claimed", "picked_up", "delivered"] as const;
+export const REQUEST_STATUSES = ["waiting", "accepted", "declined"] as const;
+export const DECLINE_REASONS = ["No space", "Closed at that time", "Wrong kind of food", "Other"] as const;
 export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
 export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
 
@@ -101,6 +103,18 @@ export const assignments = sqliteTable("assignments", {
   vehicleId: integer("vehicle_id").references(() => vehicles.id),
   foodProviderId: integer("food_provider_id").references(() => foodProviders.id),
   createdAt: createdAt(),
+});
+
+// The dispatcher asks a food provider whether it can take a specific load; the provider answers in the app.
+// The newest request for the load's current destination is the one that counts.
+export const destinationRequests = sqliteTable("destination_requests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  donationId: integer("donation_id").notNull().references(() => donations.id),
+  foodProviderId: integer("food_provider_id").notNull().references(() => foodProviders.id),
+  status: text("status", { enum: REQUEST_STATUSES }).notNull().default("waiting"),
+  declineReason: text("decline_reason", { enum: DECLINE_REASONS }),
+  createdAt: createdAt(),
+  respondedAt: integer("responded_at", { mode: "timestamp_ms" }),
 });
 
 // Every AI proposal and what the human did with it. Feeds the acceptance-rate metric.

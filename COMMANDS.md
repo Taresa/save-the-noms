@@ -19,7 +19,7 @@ The local database is a SQLite file named `local.db`. It is created by these com
 
 | Command | What it does |
 |---|---|
-| `npm run db:push` | Creates or updates the database tables to match `src/db/schema.ts`. Run it after changing the schema. |
+| `npm run db:push` | Creates or updates the database tables to match `src/db/schema.ts`. Run it after changing the schema. For the live Turso database, set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in your terminal session first, so the new table exists before the new code is deployed (or use `db:reset:live`, which also wipes the data). |
 | `npm run db:seed` | Clears all data, then fills the database with the demo data from `src/db/seed.ts`. Safe to re-run. Dates are relative to the time you run it. |
 | `npm run db:reset:live` | Wipes and reloads the **live** demo database on Turso. Reads `DATABASE_URL` and `DATABASE_AUTH_TOKEN` from `.env.turso` (git-ignored, never committed), refuses to run with placeholder values or a non-Turso address, and makes you type `RESET` first. Use it to refresh the public demo's data before sharing the link. |
 | `npm run db:reset` | Runs `db:push`, then `db:seed`. The "make it all fresh" shortcut. |

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { advanceDonation, claimDonation, setProvider, type ActionState } from "./actions";
+import { advanceDonation, askDestination, claimDonation, setProvider, type ActionState } from "./actions";
 import { overlappingBookings, type Booking } from "@/lib/rules";
 import { formatTime } from "@/lib/format";
 import { suggestDestinations, type MatchActionResult } from "./ai-actions";
@@ -259,6 +259,20 @@ export function AdvanceButton(props: { donationId: number; to: "picked_up" | "de
       <Message state={state} />
       <button type="submit" disabled={pending} className={primary}>
         {pending ? "Saving…" : props.label}
+      </button>
+    </form>
+  );
+}
+
+/** Asks the chosen destination whether it can take this load. The answer shows up here once they respond. */
+export function AskButton(props: { donationId: number; providerName: string; declined: boolean }) {
+  const [state, action, pending] = useActionState(askDestination, none);
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="donationId" value={props.donationId} />
+      <Message state={state} />
+      <button type="submit" disabled={pending} className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50">
+        {pending ? "Asking…" : props.declined ? `Ask ${props.providerName} again` : `Ask ${props.providerName} if they can take it`}
       </button>
     </form>
   );

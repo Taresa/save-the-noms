@@ -129,6 +129,7 @@ const donationSeed: DonationSeed[] = [
 
 async function main() {
   // Reset in dependency order so the seed can be re-run.
+  await db.delete(schema.destinationRequests);
   await db.delete(schema.aiSuggestions);
   await db.delete(schema.assignments);
   await db.delete(schema.donationItems);

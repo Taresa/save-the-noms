@@ -7,6 +7,7 @@ const ROLES = [
   { href: "/donor", label: "Donor" },
   { href: "/dispatcher", label: "Dispatcher" },
   { href: "/driver", label: "Driver" },
+  { href: "/provider", label: "Food provider" },
 ] as const;
 
 export function RoleNav() {
