@@ -64,8 +64,9 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 ## Reporting
 | Idea | Why it matters | Status |
 |---|---|---|
-| **Export the metrics shown on feedspokane.org** (such as pounds rescued and the number of donors and food providers served) as CSV or JSON, computed from delivered loads in the app | Staff could update the public website from the app's numbers instead of tallying by hand. Which figures the site publishes, and how they're defined, needs checking with Feed Spokane before building | idea |
-| Per-provider and per-donor **delivery reports** for a date range | Thank-you letters, grant reports and donor tax receipts | idea |
+| **Export the metrics shown on feedspokane.org** (such as pounds rescued and the number of donors and food providers served) as CSV or JSON, computed from delivered loads in the app | Staff could update the public website from the app's numbers instead of tallying by hand. Which figures the site publishes, and how they're defined, needs checking with Feed Spokane before building | done (2026-12-20): `/metrics` and `/api/metrics` export pounds rescued, average per week, donor locations, community agencies served and vehicles used, for a chosen period as CSV or JSON. Figures were chosen from the website and the 2025 Annual Report ("Our Impact at a Glance"); the definitions are mine and still need confirming with Feed Spokane. Individuals served, volunteer hours, miles driven and counties served can't come from this app |
+| Per-provider and per-donor **delivery reports** for a date range (the annual report names pounds to individual agencies, for example 49,808 lbs to one) | Thank-you letters, grant reports and donor tax receipts | idea |
+| Record **volunteer hours**, a **county or rural flag** on providers, and **trip mileage** | The annual report publishes volunteer hours, counties served, rural pounds and miles driven; the app has none of these inputs | idea |
 
 ## Intelligence
 | Idea | Why it matters | Status |
