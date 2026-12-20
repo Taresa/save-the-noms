@@ -4,7 +4,12 @@ import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { pacificToMs } from "@/lib/pacific";
 import { safeByFor } from "@/lib/rules";
+
+const MIN_WINDOW_MS = 15 * 60_000;
+const MAX_WINDOW_MS = 24 * 3600_000;
+const MAX_AHEAD_MS = 48 * 3600_000;
 
 // Demo app: there is no authentication. A real deployment would verify the donor's identity here.
 
@@ -23,8 +28,10 @@ const postSchema = z.object({
   donorId: z.coerce.number().int().positive(),
   message: z.string().trim().max(2000).optional(),
   suggestionId: z.coerce.number().int().positive().optional().or(z.literal("").transform(() => undefined)),
-  readyInMin: z.coerce.number().int().min(0).max(24 * 60),
-  windowMin: z.coerce.number().int().min(30).max(24 * 60),
+  // Pacific wall-clock date ("2026-12-20") and times ("08:30"), as the date and time pickers send them.
+  pickupDate: z.string().min(1, "Choose the pickup date."),
+  pickupFrom: z.string().min(1, "Choose when someone can start coming."),
+  pickupTo: z.string().min(1, "Choose when the pickup window ends."),
   items: z.string().transform((s, ctx) => {
     try {
       return JSON.parse(s);
@@ -57,10 +64,19 @@ async function recordDecision(suggestionId: number, donationId: number, finalIte
 export async function postDonation(_prev: PostState, formData: FormData): Promise<PostState> {
   const parsed = postSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the form." };
-  const { donorId, message, suggestionId, readyInMin, windowMin, items } = parsed.data;
+  const { donorId, message, suggestionId, pickupDate, pickupFrom, pickupTo, items } = parsed.data;
 
   const now = Date.now();
-  const pickupStart = now + readyInMin * 60_000;
+  const from = pacificToMs(pickupDate, pickupFrom);
+  const to = pacificToMs(pickupDate, pickupTo);
+  if (from === null || to === null) return { error: "That pickup date or time couldn't be read. Please choose them again." };
+  if (to <= from) return { error: "The pickup window has to end after it starts." };
+  if (to - from > MAX_WINDOW_MS) return { error: "Keep the pickup window to 24 hours or less." };
+  if (from > now + MAX_AHEAD_MS) return { error: "Choose a pickup date within the next two days." };
+  // Nobody can collect food before it is posted, so a start time that has already passed means "now".
+  const pickupStart = Math.max(from, now);
+  if (to - pickupStart < MIN_WINDOW_MS) return { error: "The pickup window has to end at least 15 minutes from now. Please choose a later time." };
+  const pickupEnd = to;
 
   const [donation] = await db
     .insert(schema.donations)
@@ -70,7 +86,7 @@ export async function postDonation(_prev: PostState, formData: FormData): Promis
       status: "posted",
       postedAt: new Date(now),
       pickupStart: new Date(pickupStart),
-      pickupEnd: new Date(pickupStart + windowMin * 60_000),
+      pickupEnd: new Date(pickupEnd),
       safeBy: new Date(safeByFor(items, now)),
     })
     .returning();

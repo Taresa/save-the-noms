@@ -42,7 +42,7 @@ async function DonorView({ searchParams }: { searchParams: Promise<Record<string
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <section className="rounded-card border border-line bg-surface p-5">
-          <PostForm donorId={donor.id} />
+          <PostForm donorId={donor.id} nowMs={now} />
         </section>
 
         <section>

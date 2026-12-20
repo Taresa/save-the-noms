@@ -1,6 +1,7 @@
 "use client";
 
 import { SAMPLE_INTAKE } from "@/lib/ai/intake-sample";
+import { pacificParts, pickupDefaults } from "@/lib/pacific";
 import { startTransition, useActionState, useState, useTransition } from "react";
 import { postDonation, type PostState } from "./actions";
 import { suggestFromMessage } from "./ai-actions";
@@ -91,11 +92,18 @@ function Items({ rows, setRows }: { rows: Row[]; setRows: (fn: (rs: Row[]) => Ro
 
 type Reading = { kind: "idle" } | { kind: "filled"; questions: string[]; sample: boolean } | { kind: "error"; message: string };
 
-function DonationFields(props: { donorId: number; pending: boolean; error?: string; submit: (data: FormData) => void }) {
+function DonationFields(props: { donorId: number; nowMs: number; pending: boolean; error?: string; submit: (data: FormData) => void }) {
   const [message, setMessage] = useState("");
   const [rows, setRows] = useState<Row[]>([blank()]);
-  const [readyInMin, setReadyInMin] = useState("0");
-  const [windowMin, setWindowMin] = useState("180");
+  // The pickers start at the next quarter hour with a three-hour window. `defaults` is kept so "Clear form" knows
+  // whether anything was changed.
+  const [defaults, setDefaults] = useState(() => pickupDefaults(props.nowMs));
+  const [pickupDate, setPickupDate] = useState(defaults.date);
+  const [pickupFrom, setPickupFrom] = useState(defaults.from);
+  const [pickupTo, setPickupTo] = useState(defaults.to);
+  // The date picker allows today and the next two days (Pacific time), matching the server's check.
+  const minDate = pacificParts(props.nowMs).date;
+  const maxDate = pacificParts(props.nowMs + 48 * 3600_000).date;
   const [suggestionId, setSuggestionId] = useState("");
   const [reading, setReading] = useState<Reading>({ kind: "idle" });
   const [isReading, startReading] = useTransition();
@@ -118,8 +126,10 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
           flag: i.confidence === "high" ? undefined : { confidence: i.confidence, note: i.note || "I wasn't sure about this one." },
         })),
       );
-      setReadyInMin(String(r.readyInMin));
-      setWindowMin(String(r.windowMin));
+      const p = pickupDefaults(Date.now(), r.windowMin, r.readyInMin);
+      setPickupDate(p.date);
+      setPickupFrom(p.from);
+      setPickupTo(p.to);
       setSuggestionId(r.sample ? "" : String(r.suggestionId));
       setReading({ kind: "filled", questions: r.questions, sample: !!r.sample });
     });
@@ -127,8 +137,9 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
 
   const pristine =
     message === "" &&
-    readyInMin === "0" &&
-    windowMin === "180" &&
+    pickupDate === defaults.date &&
+    pickupFrom === defaults.from &&
+    pickupTo === defaults.to &&
     rows.length === 1 &&
     !rows[0].description &&
     !rows[0].quantity &&
@@ -140,8 +151,11 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
   function clearForm() {
     setMessage("");
     setRows([blank()]);
-    setReadyInMin("0");
-    setWindowMin("180");
+    const fresh = pickupDefaults(Date.now());
+    setDefaults(fresh);
+    setPickupDate(fresh.date);
+    setPickupFrom(fresh.from);
+    setPickupTo(fresh.to);
     setSuggestionId("");
     setReading({ kind: "idle" });
   }
@@ -223,25 +237,22 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
 
       <Items rows={rows} setRows={setRows} />
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={label} htmlFor="readyInMin">Ready for pickup</label>
-          <select id="readyInMin" name="readyInMin" value={readyInMin} onChange={(e) => setReadyInMin(e.target.value)} className={input}>
-            <option value="0">Now</option>
-            <option value="60">In 1 hour</option>
-            <option value="120">In 2 hours</option>
-            <option value="240">In 4 hours</option>
-          </select>
+      <div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className={label} htmlFor="pickupDate">Ready for pickup</label>
+            <input id="pickupDate" name="pickupDate" type="date" required min={minDate} max={maxDate} value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} className={input} />
+          </div>
+          <div>
+            <label className={label} htmlFor="pickupFrom">Someone can come between</label>
+            <div className="flex items-center gap-2">
+              <input id="pickupFrom" name="pickupFrom" type="time" step={900} required value={pickupFrom} onChange={(e) => setPickupFrom(e.target.value)} className={input} aria-label="Earliest pickup time" />
+              <span className="text-sm text-muted">and</span>
+              <input id="pickupTo" name="pickupTo" type="time" step={900} required value={pickupTo} onChange={(e) => setPickupTo(e.target.value)} className={input} aria-label="Latest pickup time" />
+            </div>
+          </div>
         </div>
-        <div>
-          <label className={label} htmlFor="windowMin">Someone can come within</label>
-          <select id="windowMin" name="windowMin" value={windowMin} onChange={(e) => setWindowMin(e.target.value)} className={input}>
-            <option value="120">2 hours</option>
-            <option value="180">3 hours</option>
-            <option value="360">6 hours</option>
-            <option value="720">12 hours</option>
-          </select>
-        </div>
+        <p className="mt-1 text-xs text-muted">Pacific time. The window has to be on the pickup date.</p>
       </div>
 
       {props.error && (
@@ -266,12 +277,16 @@ function DonationFields(props: { donorId: number; pending: boolean; error?: stri
   );
 }
 
-export function PostForm({ donorId }: { donorId: number }) {
+export function PostForm({ donorId, nowMs }: { donorId: number; nowMs: number }) {
   const [state, action, pending] = useActionState(postDonation, initial);
   // The form keeps what was typed when the donor picker changes, so the result of the last post is shown only
   // for the donor who made it.
   const [postedFor, setPostedFor] = useState<number | null>(null);
   const mine = postedFor === donorId;
+  // The fields remount (and start blank) only when a post succeeds. A later error must not wipe what the donor typed,
+  // so the key changes on a new success and not whenever the latest result isn't one.
+  const [formKey, setFormKey] = useState<number | "draft">("draft");
+  if (state.ok && state.donationId !== undefined && state.donationId !== formKey) setFormKey(state.donationId);
 
   return (
     <div className="space-y-5">
@@ -282,8 +297,9 @@ export function PostForm({ donorId }: { donorId: number }) {
       )}
       {/* Remount the fields after a successful post so the next donation starts blank. */}
       <DonationFields
-        key={state.ok ? state.donationId : "draft"}
+        key={formKey}
         donorId={donorId}
+        nowMs={nowMs}
         pending={pending}
         error={mine ? state.error : undefined}
         submit={(data) => {

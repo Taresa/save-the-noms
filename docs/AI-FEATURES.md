@@ -31,7 +31,7 @@ Defaults: all three features use `claude-opus-5-5` at low effort. `INTAKE_MODEL`
 
 **Rules the prompt sets:** one entry per distinct food; a combined weight or count is split across foods so nothing is counted twice; unknown weights are estimated from stated rules of thumb and say so; urgency is not spoilage (frozen and shelf-stable food stays low-risk even when the donor says "ASAP"); when unsure about temperature or spoilage, pick the safer answer and lower the confidence.
 
-**What code does around it:** the message is treated as untrusted data (instructions inside it are ignored); pickup times snap to the form's dropdown choices; a daily cap stops runaway spend; an AI failure shows a plain message and the manual form still works.
+**What code does around it:** the message is treated as untrusted data (instructions inside it are ignored); the model's pickup timing (minutes until ready, length of the window) is rounded to quarter hours and turned into the form's date and time pickers, with the end capped at 11:59 PM on the pickup date; a daily cap stops runaway spend; an AI failure shows a plain message and the manual form still works.
 
 **Human checkpoint:** nothing is saved until the donor posts. The app compares the final items with what the model proposed and logs "accepted" or "edited".
 
