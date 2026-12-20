@@ -123,6 +123,10 @@ export const destinationRequests = sqliteTable("destination_requests", {
   counterArrivalAt: integer("counter_arrival_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
   respondedAt: integer("responded_at", { mode: "timestamp_ms" }),
+  // Set by the dispatcher when asking: if this destination declines, ask the next best one automatically.
+  autoFallThrough: integer("auto_fall_through", { mode: "boolean" }).notNull().default(false),
+  // True when this request was created by that automatic step rather than by the dispatcher.
+  autoAsked: integer("auto_asked", { mode: "boolean" }).notNull().default(false),
 });
 
 // Every AI proposal and what the human did with it. Feeds the acceptance-rate metric.
