@@ -3,7 +3,7 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { extractDonation, snapTo, READY_OPTIONS, WINDOW_OPTIONS, type Extraction, type ExtractedItem } from "@/lib/ai/intake";
+import { extractDonation, type Extraction, type ExtractedItem } from "@/lib/ai/intake";
 import { sampleExtraction } from "@/lib/ai/intake-sample";
 import { sampleModeForced } from "@/lib/ai/sample-mode";
 
@@ -24,6 +24,11 @@ export type SuggestResult =
 
 const CONFIDENCE_SCORE = { high: 1, medium: 0.6, low: 0.3 } as const;
 
+// The form's time pickers move in quarter hours, so the model's minutes are rounded to match and kept in range.
+const quarterHours = (min: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(min / 15) * 15));
+const readyIn = (e: Extraction) => quarterHours(e.readyInMinutes, 0, 24 * 60);
+const windowOf = (e: Extraction) => quarterHours(e.pickupWindowMinutes, 30, 24 * 60);
+
 function sampleResult(message: string, notAnExample: string): SuggestResult {
   const extraction: Extraction | null = sampleExtraction(message);
   if (!extraction) return { ok: false, error: notAnExample };
@@ -32,8 +37,8 @@ function sampleResult(message: string, notAnExample: string): SuggestResult {
     sample: true,
     suggestionId: 0,
     items: extraction.items,
-    readyInMin: snapTo(extraction.readyInMinutes, READY_OPTIONS),
-    windowMin: snapTo(extraction.pickupWindowMinutes, WINDOW_OPTIONS),
+    readyInMin: readyIn(extraction),
+    windowMin: windowOf(extraction),
     questions: extraction.questions,
   };
 }
@@ -78,8 +83,8 @@ export async function suggestFromMessage(message: string): Promise<SuggestResult
     ok: true,
     suggestionId: row.id,
     items: extraction.items,
-    readyInMin: snapTo(extraction.readyInMinutes, READY_OPTIONS),
-    windowMin: snapTo(extraction.pickupWindowMinutes, WINDOW_OPTIONS),
+    readyInMin: readyIn(extraction),
+    windowMin: windowOf(extraction),
     questions: extraction.questions.slice(0, 3),
   };
 }

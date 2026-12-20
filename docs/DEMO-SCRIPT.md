@@ -1,0 +1,124 @@
+# Demo script
+
+A recording script for the live site (https://save-the-noms.vercel.app). It starts by turning the AI on and ends by turning it off. Plan on about 8 minutes of walkthrough plus the two Vercel visits. The click-by-click Vercel steps are in [AI-SWITCH.md](AI-SWITCH.md); this file says where they fall in the recording.
+
+Everything in the walkthrough was clicked through in a browser on 2026-12-20 against a local copy with the AI on, except where marked "not checked". The AI calls were not run in that pass (no paid calls without asking), so the first real AI run is your rehearsal.
+
+## Cost
+
+About 1.3 cents per intake, 1.1 cents per destination suggestion and 1.1 cents per drafted message. This script makes about 6 AI calls, so roughly 7 cents per take, and the rehearsal doubles it. Keep `AI_DAILY_LIMIT` at 20 (per feature per day), which leaves room for two or three takes.
+
+## Before you record
+
+Do these an hour ahead, not on camera.
+
+1. Anthropic Console: confirm a monthly spend limit is set and you have an API key named `save-the-noms-vercel`. Keep the key out of the recording.
+2. Run `npm run db:reset:live` in your own terminal (it reads `.env.turso`). Live demo data has drifted from local testing, and the script assumes the seed: 12 donors, 11 food providers, 6 drivers, 4 vehicles, 30 donations.
+3. Browser window: as wide as you can, and zoom out to 80% or 67% (Ctrl and minus). The dispatcher's right-hand panel is taller than a short window, which pushes "Claim and assign" and "Mark delivered" below the fold.
+4. Open these in separate tabs, in this order: Vercel project settings, the live site `/donor`, `/dispatcher`, `/provider`, `/metrics`.
+5. Close anything with personal details (email, other tabs, bookmarks bar).
+
+## Part 1. Turn the AI on (about 2 minutes on camera)
+
+Say: "The live site runs in a free sample mode by default. Real AI costs about a cent a click, so it's off until I turn it on."
+
+1. Show the header badge on the live site: **AI features disabled**, with the GitHub contact link.
+2. Vercel, project **save-the-noms**, Settings, Environment Variables.
+3. Show that `AI_MODE` is set to `sample`. Delete it.
+4. Add `ANTHROPIC_API_KEY`. Turn the **Sensitive** switch on **before** you paste. Cut or blur the recording while the key is on screen, or do this step off camera and show the finished list with the value hidden.
+5. Add `AI_DAILY_LIMIT` = `20`.
+6. Deployments, latest, the three-dot menu, **Redeploy**. Wait for **Ready** (about a minute; trim it in editing).
+7. Reload the live site. The badge should read **AI features enabled**. If it still says disabled, see Troubleshooting in AI-SWITCH.md. Don't continue until it flips.
+
+## Part 2. The walkthrough
+
+Problem statement to open with: food rescue coordination is manual and slow, and that delays getting food where it's needed. The app models Feed Spokane with real organization names and invented details, and it isn't affiliated with or endorsed by them.
+
+### Scene 1. Landing and roles (30 seconds)
+
+Open `/`. Point at the role switcher: Donor, Dispatcher, Driver, Food provider. Say there's no sign-in; the switcher stands in for it.
+
+### Scene 2. Donor posts surplus food, AI intake (90 seconds)
+
+1. Go to `/donor`. Keep "You are" on the default donor.
+2. In "Tell us about it", type your own message so it's clear the AI is real and not canned:
+   `Bakery closing early. Around 8 trays of day-old bread and a box of muffins, ready at 6.`
+3. Click **Fill in the items from my message**.
+4. Show: the form fills in, and the green box does **not** say "Sample result". Point out any amber or red flags and the questions it suggests. Say the safe direction: when unsure about temperature or spoilage, it picks the colder, more perishable answer and lowers its confidence.
+5. Edit one field on purpose (for example a weight) so the flag clears. Say: nothing is saved until the donor reviews and posts.
+6. Point at **Ready for pickup** (a date picker) and **Someone can come between** (a from and until time range, in Pacific time). The AI sets them from the message (check the result on your rehearsal; the stored examples were checked, a live "ready at 6" was not); the donor can change any of it.
+7. Click **Post donation**.
+
+Fallback if the AI call fails on camera: use the **Try an example** buttons (Canceled party, Pantry overstock, Failing freezer). In sample mode those still work, but they say "Sample result", so retake the AI part if you can.
+
+### Scene 3. Dispatcher claims and assigns (2 minutes)
+
+1. Go to `/dispatcher`. Point at the four stats and that the board is ordered by how long the food stays safe.
+2. Open your new bakery donation (use the list; the order is by urgency). Say the safe-by time is plain code, not AI.
+3. In the claim panel, open the **Driver** and **Vehicle** dropdowns and let the rules show: Beth Anderson has "no food handler card", and the Box truck is "can't hold refrigerated". Say code enforces these and the model can't bypass them.
+4. Pick Marcus Lindqvist and Van 1 (refrigerated). The amber **Possible double-booking** box appears. Say it warns without blocking.
+5. Click **Suggest destinations** (AI). Show up to three ranked options with a fit rating, a reason and a caution. Click **Use this** on one. Say it fills the dropdown and never submits for the dispatcher.
+6. Click **Claim and assign**. The card moves to "Claimed, waiting for pickup".
+7. In "Draft a message", click **Pickup confirmation to donor** (AI). Show the draft, edit a word, click copy. Say nothing is sent. Code checks that the facts are present, the subject is 70 characters or fewer, and no phone number appears that isn't on file.
+
+### Scene 4. Destination confirmation and fall-through (2 minutes)
+
+Use a load that's already picked up so you don't have to click through pickup: **Davenport Grand Hotel** (scrambled eggs and potatoes, fruit), under "Picked up, on the way".
+
+1. Open it. Tick **If they decline, automatically ask the next best destination**, then click **Ask [destination] if they can take it**. The card shows "Asked, waiting" and the ETA that was told to them.
+2. Go to `/provider`. In "You are", choose the destination that was asked. Under "Can you take these?", set a reason (for example "No space") and click **Decline**.
+3. Back on the dispatcher, the same load is now asked of the next destination, with the note "Asked automatically after the previous destination declined." and an "Already declined" line with the reason.
+4. On `/provider`, switch to that next destination and use **Offer later time** (for example "1 hour later").
+5. On the dispatcher, the panel shows the offer with **Accept [time]** and **Ask [destination] again**. Click **Mark delivered** first to show it's blocked: "The destination asked for a later arrival time. Accept the new time or choose a different destination before it can be delivered."
+6. Click **Ask [destination] again** (the red message clears and the status returns to "Asked, waiting"), or **Accept** the new time.
+
+Tested locally this way: Union Gospel Mission declined, then Truth Ministries declined, then House of Charity offered a later time. The order the fall-through picks comes from the rules-based ranking, so on the live site read the name off the screen and don't assume it.
+
+Not checked: running the chain until every destination has declined (the "no other destination" message), and the provider's **Confirm received** step.
+
+### Scene 5. Driver view (30 seconds)
+
+Open `/driver`, mobile-first. Not checked in this pass; look at it once in the rehearsal before deciding how long to stay on it.
+
+### Scene 6. Metrics export (45 seconds)
+
+Open `/metrics`. Show the six figures that match the terms on feedspokane.org and its 2025 Annual Report: pounds rescued, average pounds per week, food donor locations, community agencies served, vehicles used, deliveries completed. Click through the period buttons. The **Download CSV** and **View JSON** buttons both work (the CSV endpoint was checked: it returns a file named `save-the-noms-metrics-<period>.csv` with six rows). Say plainly that the data is simulated and that the definitions are your reading of Feed Spokane's terms and still need confirming with them. The "Not in this export" list at the bottom shows what the app can't produce.
+
+### Scene 7. Evals, the proof (60 seconds)
+
+Show [docs/eval/](eval/) or the README. Numbers to quote (from HANDOFF.md; they are small single runs, and the answer keys are one person's judgment, so say so):
+
+| Feature | Cases | Opus 5.5 | Haiku 5.5 |
+|---|---|---|---|
+| Intake | 57 | Original 32: 88%; fresh held-out sets 13/13, 9/11, 7/7 | Original 32: 78%; 91% after fixes but overcorrects |
+| Matching | 25 | 15/15 and 10/10 (the sets are too easy, not proof it's solved) | 23/25 |
+| Drafted messages | 21 | 20/21 | 21/21 |
+
+Key points: models propose and a person confirms; code enforces the rules and the model only extracts or ranks; Haiku is about 40 times cheaper but measurably worse on combined quantities and whole-load fit, which is why Opus is the default.
+
+## Part 3. Turn the AI off (about 1 minute on camera)
+
+Say: "Now I put it back to free sample mode."
+
+1. Vercel, Settings, Environment Variables.
+2. Add `AI_MODE` = `sample` (lowercase).
+3. Optional: delete `ANTHROPIC_API_KEY` too, so no key stays stored.
+4. Redeploy. Wait for **Ready**.
+5. Reload the live site. The badge reads **AI features disabled** and links to github.com/Taresa.
+6. Prove it on `/donor`: type your own message and click **Fill in the items from my message**. You should get the "Demo mode…" message asking you to use an example. Then click an example, which shows "Sample result… not the AI".
+
+Emergency stop if something looks wrong during the take: delete the API key in the Anthropic Console (instant), then do the steps above. While the key is dead, the AI buttons say "isn't available right now" instead of showing sample results.
+
+## After recording
+
+1. Confirm the badge says disabled on the live site.
+2. In the Anthropic Console, check Usage; expect a few cents.
+3. Run `npm run db:reset:live` again so visitors see clean data.
+4. Tell me the spend so I can add it to the running total in HANDOFF.md.
+
+## Not verified by me
+
+- The AI buttons themselves (intake, suggest destinations, drafts): not run in the browser pass, to avoid paid calls without asking.
+- The live site and Vercel: I didn't touch them. Everything above was clicked through on a local copy.
+- The driver page, the provider's Confirm received step, and a decline chain that runs out of destinations.
+- Timings are estimates, not measured.
