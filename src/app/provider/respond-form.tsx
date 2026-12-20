@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { DECLINE_REASONS } from "@/db/schema";
-import { respondToRequest } from "./actions";
+import { confirmReceived, respondToRequest } from "./actions";
 
 export function RespondForm({ requestId }: { requestId: number }) {
   const [state, action, pending] = useActionState(respondToRequest, {});
@@ -42,6 +42,24 @@ export function RespondForm({ requestId }: { requestId: number }) {
           Decline
         </button>
       </div>
+    </form>
+  );
+}
+
+export function ConfirmReceivedForm({ donationId, providerId }: { donationId: number; providerId: number }) {
+  const [state, action, pending] = useActionState(confirmReceived, {});
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="donationId" value={donationId} />
+      <input type="hidden" name="providerId" value={providerId} />
+      {state.error && (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {state.error}
+        </p>
+      )}
+      <button type="submit" disabled={pending} className="rounded-md bg-brand px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-strong disabled:opacity-50">
+        {pending ? "Saving…" : "Confirm received"}
+      </button>
     </form>
   );
 }

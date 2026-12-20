@@ -3,11 +3,11 @@ import { io } from "next/cache";
 import { IdentityPicker } from "@/components/identity-picker";
 import { STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency } from "@/lib/format";
 import { loadBoard, type DonationView } from "@/lib/queries";
-import { RespondForm } from "./respond-form";
+import { ConfirmReceivedForm, RespondForm } from "./respond-form";
 
 export const metadata = { title: "Food provider · Save the Noms" };
 
-function Load({ d, now, children }: { d: DonationView; now: number; children?: React.ReactNode }) {
+function Load({ d, now, hideSafety, children }: { d: DonationView; now: number; hideSafety?: boolean; children?: React.ReactNode }) {
   const left = d.safeBy.getTime() - now;
   const u = urgency(d.safeBy, now);
   const tone = u === "overdue" || u === "critical" ? "text-red-700" : u === "soon" ? "text-amber-800" : "text-muted";
@@ -20,7 +20,7 @@ function Load({ d, now, children }: { d: DonationView; now: number; children?: R
         <p className="text-sm text-muted">
           From {d.donor.name} · {d.donor.area}
         </p>
-        <p className={`text-sm font-medium ${tone}`}>{left <= 0 ? "Past its safe-by time" : `Food is safe for ${formatDuration(left)}`}</p>
+        {!hideSafety && <p className={`text-sm font-medium ${tone}`}>{left <= 0 ? "Past its safe-by time" : `Food is safe for ${formatDuration(left)}`}</p>}
       </div>
       <ul className="space-y-0.5 text-sm text-ink-soft">
         {d.items.map((i) => (
@@ -48,6 +48,8 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
   const coming = mine.filter((d) => d.status !== "delivered" && d.request?.status !== "waiting" && d.request?.status !== "declined").sort(bySafeBy);
   const received = mine.filter((d) => d.status === "delivered").sort((a, b) => b.deliveredAt!.getTime() - a.deliveredAt!.getTime());
 
+  const unconfirmed = received.filter((d) => !d.receivedConfirmedAt);
+
   const weekAgo = now - 7 * 24 * 3600_000;
   const totalLbs = received.reduce((s, d) => s + d.totalLbs, 0);
   const weekLbs = received.filter((d) => d.deliveredAt!.getTime() > weekAgo).reduce((s, d) => s + d.totalLbs, 0);
@@ -64,7 +66,7 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
           {[
             { label: "Received from Feed Spokane", value: formatLbs(totalLbs), sub: `${received.length} ${received.length === 1 ? "delivery" : "deliveries"} in this demo data` },
             { label: "Last 7 days", value: formatLbs(weekLbs), sub: "delivered to you" },
-            { label: "Waiting for your answer", value: String(awaiting.length), sub: awaiting.length === 1 ? "load" : "loads" },
+            { label: "To answer or confirm", value: String(awaiting.length + unconfirmed.length), sub: `${awaiting.length} to answer, ${unconfirmed.length} to confirm` },
           ].map((s) => (
             <div key={s.label} className="rounded-card border border-line bg-surface px-4 py-3">
               <dt className="text-xs font-medium text-muted">{s.label}</dt>
@@ -93,6 +95,20 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
         )}
       </section>
 
+      {unconfirmed.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-ink">Did this arrive?</h2>
+          <ul className="space-y-3">
+            {unconfirmed.map((d) => (
+              <Load key={d.id} d={d} now={now} hideSafety>
+                <p className="text-sm text-muted">Marked delivered {formatTime(d.deliveredAt!)}. Confirm once the food is in your hands, so the dispatcher knows it arrived.</p>
+                <ConfirmReceivedForm donationId={d.id} providerId={provider.id} />
+              </Load>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {coming.length > 0 && (
         <section>
           <h2 className="mb-2 text-sm font-semibold text-ink">On its way to you</h2>
@@ -114,7 +130,7 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
           <ul className="space-y-1.5 text-sm text-muted">
             {received.slice(0, 6).map((d) => (
               <li key={d.id}>
-                {formatLbs(d.totalLbs)} from {d.donor.name} · {formatTime(d.deliveredAt!)}
+                {formatLbs(d.totalLbs)} from {d.donor.name} · {formatTime(d.deliveredAt!)}{d.receivedConfirmedAt ? " · confirmed" : ""}
               </li>
             ))}
           </ul>

@@ -21,7 +21,7 @@ Feed Spokane, a Spokane Valley non-profit, rescued over 1.1 million pounds of fo
 | **Driver** (volunteer) | Know where to go, what to pick up, and what to do next | Instructions relayed piecemeal |
 | **Food provider** (pantry, meal site) | Receive suitable food they can use | Learning about food late, or getting food that doesn't fit their needs |
 
-The demo has a screen for each of these four roles. The food provider screen (`/provider`) lists loads the dispatcher has asked them about, with accept and decline (a reason is required to decline), and shows what they have received from Feed Spokane. The dispatcher sees the answer on the donation and can't mark a load delivered to a destination that declined.
+The demo has a screen for each of these four roles. The food provider screen (`/provider`) lists loads the dispatcher has asked them about, with accept and decline (a reason is required to decline), and shows what they have received from Feed Spokane. After a load is marked delivered, the provider confirms it arrived; until then the dispatcher sees "Awaiting receipt confirmation". The dispatcher sees the answer on the donation and can't mark a load delivered to a destination that declined.
 
 ## 4. Current-state workflow (inferred)
 

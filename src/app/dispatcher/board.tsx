@@ -142,6 +142,7 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
     ["Claimed", d.claimedAt],
     ["Picked up", d.pickedUpAt],
     ["Delivered", d.deliveredAt],
+    ["Receipt confirmed by destination", d.receivedConfirmedAt],
   ] as const;
 
   return (
@@ -154,7 +155,10 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
           </div>
           <Chip className="bg-sunken text-ink-soft">{STATUS_LABEL[d.status]}</Chip>
         </div>
-        <div className="mt-2"><SafeBy d={d} now={now} /></div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <SafeBy d={d} now={now} />
+          {d.status === "delivered" && (d.receivedConfirmedAt ? <Chip className="bg-brand-soft text-brand-strong">Receipt confirmed</Chip> : <Chip className="bg-amber-100 text-amber-900">Awaiting receipt confirmation</Chip>)}
+        </div>
       </header>
 
       {d.rawMessage && (

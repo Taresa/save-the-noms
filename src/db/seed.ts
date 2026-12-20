@@ -189,6 +189,8 @@ async function main() {
       claimedAt: claimedAt ? new Date(claimedAt) : null,
       pickedUpAt: pickedUpAt ? new Date(pickedUpAt) : null,
       deliveredAt: deliveredAt ? new Date(deliveredAt) : null,
+      // Older deliveries are confirmed by their destination; the newest few are left waiting so the step can be tried.
+      receivedConfirmedAt: deliveredAt && d.hoursAgo >= 50 ? new Date(deliveredAt + 45 * MIN) : null,
     }).returning();
 
     await db.insert(schema.donationItems).values(
