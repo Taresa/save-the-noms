@@ -2,7 +2,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { loadBoard, type Board, type DonationView } from "@/lib/queries";
 import { STATUS_LABEL, STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency, type Urgency } from "@/lib/format";
-import { AdvanceButton, AskButton, ClaimForm, ProviderForm } from "./controls";
+import { AcceptCounterButton, AdvanceButton, AskButton, ClaimForm, ProviderForm } from "./controls";
 import { MessageDrafts } from "./drafts";
 
 const URGENCY_STYLE: Record<Urgency, string> = {
@@ -124,6 +124,15 @@ function DestinationAnswer({ d }: { d: DonationView }) {
     <div className="space-y-2 py-1">
       {r?.status === "waiting" && <p className="font-medium text-amber-800">Asked {provider.name}. Waiting for their answer.</p>}
       {r?.status === "accepted" && <p className="font-medium text-brand-strong">{provider.name} accepted this load.</p>}
+      {r?.status === "countered" && r.counterArrivalAt && (
+        <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+          <p className="font-medium text-amber-900">
+            {provider.name} can&apos;t take it that early. They offered to receive it around {formatTime(r.counterArrivalAt)}.
+          </p>
+          <p className="text-xs text-amber-900">Accept the new time, ask again, or choose a different destination below.</p>
+          <AcceptCounterButton donationId={d.id} label={`Accept ${formatTime(r.counterArrivalAt)}`} />
+        </div>
+      )}
       {r?.expectedArrivalAt && r.status !== "declined" && <p className="text-muted">Told them to expect it around {formatTime(r.expectedArrivalAt)} (estimate).</p>}
       {r?.status === "declined" && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 font-medium text-red-800">
@@ -131,7 +140,7 @@ function DestinationAnswer({ d }: { d: DonationView }) {
         </p>
       )}
       {!r && d.status !== "delivered" && <p className="text-muted">Not asked yet.</p>}
-      {(!r || r.status === "declined") && d.status !== "delivered" && <AskButton donationId={d.id} providerName={provider.name} declined={r?.status === "declined"} />}
+      {(!r || r.status === "declined" || r.status === "countered") && d.status !== "delivered" && <AskButton donationId={d.id} providerName={provider.name} declined={r?.status === "declined" || r?.status === "countered"} />}
     </div>
   );
 }
@@ -212,7 +221,8 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
             <ProviderForm key={a?.provider?.id ?? "none"} donationId={d.id} storage={d.storage} providers={board.providers} currentId={a?.provider?.id ?? null} />
           )}
           {d.status === "claimed" && <AdvanceButton donationId={d.id} to="picked_up" label="Mark picked up" />}
-          {d.status === "picked_up" && <AdvanceButton donationId={d.id} to="delivered" label="Mark delivered" />}
+          {/* Keyed on the destination's answer so an old "can't deliver yet" message goes away once the answer changes. */}
+          {d.status === "picked_up" && <AdvanceButton key={`${d.request?.id ?? "none"}-${d.request?.status ?? "none"}`} donationId={d.id} to="delivered" label="Mark delivered" />}
         </section>
       )}
 

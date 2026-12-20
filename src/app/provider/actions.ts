@@ -8,26 +8,32 @@ import type { ActionState } from "../dispatcher/actions";
 
 // Demo app: there is no authentication. A real deployment would check the caller works for the requested provider.
 
-/** A food provider accepts or declines a load the dispatcher asked them about. */
+/** A food provider accepts, declines, or offers a later arrival for a load the dispatcher asked them about. */
 export async function respondToRequest(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = z
     .object({
       requestId: z.coerce.number().int().positive(),
-      decision: z.enum(["accepted", "declined"]),
+      decision: z.enum(["accepted", "declined", "countered"]),
+      delay: z.coerce.number().pipe(z.literal(schema.COUNTER_DELAYS_MIN)).optional().or(z.literal("").transform(() => undefined)),
       reason: z.enum(schema.DECLINE_REASONS).optional().or(z.literal("").transform(() => undefined)),
     })
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Invalid request." };
-  const { requestId, decision, reason } = parsed.data;
+  const { requestId, decision, reason, delay } = parsed.data;
   if (decision === "declined" && !reason) return { error: "Choose a reason so the dispatcher knows what to do next." };
 
   const [request] = await db.select().from(schema.destinationRequests).where(eq(schema.destinationRequests.id, requestId));
   if (!request) return { error: "This request no longer exists." };
   if (request.status !== "waiting") return { error: "This request was already answered." };
 
+  if (decision === "countered" && !delay) return { error: "Choose how much later you could take it." };
+  const now = Date.now();
+  // The offer is measured from the time the dispatcher told them to expect it (or now, for older requests).
+  const counterArrivalAt = decision === "countered" && delay ? new Date(Math.max(request.expectedArrivalAt?.getTime() ?? now, now) + delay * 60_000) : null;
+
   await db
     .update(schema.destinationRequests)
-    .set({ status: decision, declineReason: decision === "declined" ? reason : null, respondedAt: new Date() })
+    .set({ status: decision, declineReason: decision === "declined" ? reason : null, counterArrivalAt, respondedAt: new Date(now) })
     .where(eq(schema.destinationRequests.id, requestId));
   refresh();
   return { ok: true };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { DECLINE_REASONS } from "@/db/schema";
+import { COUNTER_DELAYS_MIN, DECLINE_REASONS } from "@/db/schema";
 import { confirmReceived, respondToRequest } from "./actions";
 
 export function RespondForm({ requestId }: { requestId: number }) {
@@ -40,6 +40,25 @@ export function RespondForm({ requestId }: { requestId: number }) {
           className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50"
         >
           Decline
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <select name="delay" defaultValue="" aria-label="How much later" className="rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm text-ink">
+          <option value="">Can&apos;t make that time? Offer later…</option>
+          {COUNTER_DELAYS_MIN.map((m) => (
+            <option key={m} value={m}>
+              {m < 60 ? `${m} minutes later` : `${m / 60} ${m === 60 ? "hour" : "hours"} later`}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          name="decision"
+          value="countered"
+          disabled={pending}
+          className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50"
+        >
+          Offer later time
         </button>
       </div>
     </form>

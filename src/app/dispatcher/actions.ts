@@ -107,7 +107,7 @@ export async function askDestination(_prev: ActionState, formData: FormData): Pr
   const [latest] = (
     await db.select().from(schema.destinationRequests).where(and(eq(schema.destinationRequests.donationId, parsed.data.donationId), eq(schema.destinationRequests.foodProviderId, providerId)))
   ).sort((a, b) => b.id - a.id);
-  if (latest && latest.status !== "declined") return { error: latest.status === "waiting" ? "Already asked. Waiting for their answer." : "They already accepted." };
+  if (latest && latest.status !== "declined" && latest.status !== "countered") return { error: latest.status === "waiting" ? "Already asked. Waiting for their answer." : "They already accepted." };
 
   const [donor] = await db.select().from(schema.donors).where(eq(schema.donors.id, loaded.donation.donorId));
   const [provider] = await db.select().from(schema.foodProviders).where(eq(schema.foodProviders.id, providerId));
@@ -116,6 +116,26 @@ export async function askDestination(_prev: ActionState, formData: FormData): Pr
       ? new Date(estimateArrival({ status: loaded.donation.status, pickupEnd: loaded.donation.pickupEnd.getTime() }, donor, provider, Date.now()))
       : null;
   await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId, expectedArrivalAt });
+  refresh();
+  return { ok: true };
+}
+
+/** The dispatcher agrees to the later arrival time the destination offered. */
+export async function acceptCounter(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ donationId: id }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid request." };
+  const loaded = await loadDonation(parsed.data.donationId);
+  if (!loaded?.assignment?.foodProviderId) return { error: "This load has no destination." };
+
+  const [latest] = (
+    await db
+      .select()
+      .from(schema.destinationRequests)
+      .where(and(eq(schema.destinationRequests.donationId, parsed.data.donationId), eq(schema.destinationRequests.foodProviderId, loaded.assignment.foodProviderId)))
+  ).sort((a, b) => b.id - a.id);
+  if (latest?.status !== "countered" || !latest.counterArrivalAt) return { error: "There's no offer to accept." };
+
+  await db.update(schema.destinationRequests).set({ status: "accepted", expectedArrivalAt: latest.counterArrivalAt }).where(eq(schema.destinationRequests.id, latest.id));
   refresh();
   return { ok: true };
 }
@@ -139,6 +159,7 @@ export async function advanceDonation(_prev: ActionState, formData: FormData): P
       await db.select().from(schema.destinationRequests).where(and(eq(schema.destinationRequests.donationId, donationId), eq(schema.destinationRequests.foodProviderId, providerId)))
     ).sort((a, b) => b.id - a.id);
     if (latest?.status === "declined") return { error: "The destination declined this load. A different destination needs to be chosen before it can be delivered." };
+    if (latest?.status === "countered") return { error: "The destination asked for a later arrival time. Accept the new time or choose a different destination before it can be delivered." };
   }
 
   const now = new Date();
