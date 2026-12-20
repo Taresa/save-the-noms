@@ -15,6 +15,8 @@ Which mode you're in is decided by two settings in Vercel. Nothing in the code n
 | `AI_MODE` | `sample` | not set (deleted) |
 | `AI_DAILY_LIMIT` | doesn't matter | a small number, such as `20` |
 
+The site header shows a badge, "AI features enabled" or "AI features disabled", that follows these same two settings. In sample mode it also invites visitors to contact you on GitHub. Use the badge as a quick check after each redeploy.
+
 Setting names must match exactly, including capitals and underscores, with no quote marks and no spaces around the value.
 
 Vercel's screens change now and then, so a button may be worded a little differently from this guide. The steps will still be the same.
