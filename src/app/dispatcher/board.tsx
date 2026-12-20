@@ -182,7 +182,7 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
       {d.status !== "delivered" && (
         <section className="space-y-4 border-t border-line pt-4">
           {d.status === "posted" && (
-            <ClaimForm donationId={d.id} storage={d.storage} totalLbs={d.totalLbs} drivers={board.drivers} vehicles={board.vehicles} providers={board.providers} />
+            <ClaimForm donationId={d.id} storage={d.storage} totalLbs={d.totalLbs} pickupWindow={{ start: d.pickupStart.getTime(), end: d.pickupEnd.getTime() }} drivers={board.drivers} vehicles={board.vehicles} providers={board.providers} />
           )}
           {d.status !== "posted" && (
             <ProviderForm key={a?.provider?.id ?? "none"} donationId={d.id} storage={d.storage} providers={board.providers} currentId={a?.provider?.id ?? null} />

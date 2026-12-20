@@ -1,4 +1,5 @@
 import { db, schema } from "@/db";
+import type { Booking } from "@/lib/rules";
 
 type Donor = typeof schema.donors.$inferSelect;
 type Driver = typeof schema.drivers.$inferSelect;
@@ -19,8 +20,8 @@ export type DonationView = DonationRow & {
 export type Board = {
   donations: DonationView[];
   donors: Donor[];
-  drivers: (Driver & { activePickups: number })[];
-  vehicles: (Vehicle & { activePickups: number })[];
+  drivers: (Driver & { activePickups: number; bookings: Booking[] })[];
+  vehicles: (Vehicle & { activePickups: number; bookings: Booking[] })[];
   providers: Provider[];
 };
 
@@ -78,11 +79,21 @@ export async function loadBoard(): Promise<Board> {
   const activeIds = new Set(views.filter((v) => v.status === "claimed" || v.status === "picked_up").map((v) => v.id));
   const active = assignments.filter((a) => activeIds.has(a.donationId));
 
+  // Pickups still ahead (claimed, not yet collected), used to warn when a new assignment would overlap one.
+  const upcoming = views.filter((v) => v.status === "claimed");
+  const bookingsFor = (match: (a: (typeof assignments)[number]) => boolean): Booking[] =>
+    assignments
+      .filter(match)
+      .flatMap((a) => {
+        const v = upcoming.find((u) => u.id === a.donationId);
+        return v ? [{ donationId: v.id, donorName: v.donor.name, start: v.pickupStart.getTime(), end: v.pickupEnd.getTime() }] : [];
+      });
+
   return {
     donations: views,
     donors,
-    drivers: drivers.map((d) => ({ ...d, activePickups: active.filter((a) => a.driverId === d.id).length })),
-    vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length })),
+    drivers: drivers.map((d) => ({ ...d, activePickups: active.filter((a) => a.driverId === d.id).length, bookings: bookingsFor((a) => a.driverId === d.id) })),
+    vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length, bookings: bookingsFor((a) => a.vehicleId === v.id) })),
     // The warehouse is listed first because it is the usual fallback destination.
     providers: [...providers].sort((a, b) => Number(b.type === "warehouse") - Number(a.type === "warehouse")),
   };

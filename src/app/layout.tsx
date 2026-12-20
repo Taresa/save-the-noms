@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { AiStatus } from "@/components/ai-status";
 import { RoleNav } from "@/components/role-nav";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <RoleNav />
           </div>
+          <AiStatus />
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
         <footer className="border-t border-line bg-surface">

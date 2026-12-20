@@ -2,13 +2,15 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { advanceDonation, claimDonation, setProvider, type ActionState } from "./actions";
+import { overlappingBookings, type Booking } from "@/lib/rules";
+import { formatTime } from "@/lib/format";
 import { suggestDestinations, type MatchActionResult } from "./ai-actions";
 
 type Storage = "ambient" | "refrigerated" | "frozen";
 const none: ActionState = {};
 
-export type DriverOption = { id: number; name: string; foodHandlerCard: boolean; boxTruckQualified: boolean; availability: string | null; activePickups: number };
-export type VehicleOption = { id: number; name: string; type: "van" | "box_truck"; capacityLbs: number; refrigerated: boolean; freezer: boolean; activePickups: number };
+export type DriverOption = { id: number; name: string; foodHandlerCard: boolean; boxTruckQualified: boolean; availability: string | null; activePickups: number; bookings: Booking[] };
+export type VehicleOption = { id: number; name: string; type: "van" | "box_truck"; capacityLbs: number; refrigerated: boolean; freezer: boolean; activePickups: number; bookings: Booking[] };
 export type ProviderOption = { id: number; name: string; area: string; hasRefrigeration: boolean; hasFreezer: boolean; needProfile: string | null };
 
 function storageOk(c: { refrigerated?: boolean; freezer?: boolean; hasRefrigeration?: boolean; hasFreezer?: boolean }, need: Storage) {
@@ -115,6 +117,7 @@ export function ClaimForm(props: {
   donationId: number;
   storage: Storage;
   totalLbs: number;
+  pickupWindow: { start: number; end: number };
   drivers: DriverOption[];
   vehicles: VehicleOption[];
   providers: ProviderOption[];
@@ -129,6 +132,12 @@ export function ClaimForm(props: {
   const vehicle = props.vehicles.find((v) => String(v.id) === vehicleId);
   const crossWarning =
     driver && vehicle && vehicle.type === "box_truck" && !driver.boxTruckQualified ? `${driver.name} isn't qualified to drive the ${vehicle.name}.` : null;
+
+  // Advisory only: the dispatcher may still assign (a driver can do back-to-back pickups), but should know.
+  const clashes = [
+    ...(driver ? overlappingBookings(props.pickupWindow, driver.bookings, props.donationId).map((b) => ({ who: driver.name, b })) : []),
+    ...(vehicle ? overlappingBookings(props.pickupWindow, vehicle.bookings, props.donationId).map((b) => ({ who: vehicle.name, b })) : []),
+  ];
 
   return (
     <form action={action} className="space-y-3">
@@ -184,6 +193,19 @@ export function ClaimForm(props: {
         }}
       />
       {crossWarning && <p className="text-sm text-amber-800">{crossWarning}</p>}
+      {clashes.length > 0 && (
+        <div role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-medium">Possible double-booking</p>
+          <ul className="mt-1 list-disc pl-5">
+            {clashes.map(({ who, b }) => (
+              <li key={`${who}-${b.donationId}`}>
+                {who} is already due at {b.donorName}, {formatTime(new Date(b.start))} to {formatTime(new Date(b.end))}.
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs">You can still assign this. Check the two pickups can both be made.</p>
+        </div>
+      )}
       <Message state={state} />
       <button type="submit" disabled={pending || !!crossWarning} className={primary}>
         {pending ? "Claiming…" : "Claim and assign"}
