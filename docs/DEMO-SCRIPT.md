@@ -22,6 +22,17 @@ Do these an hour ahead, not on camera.
    - On the phone you'll show: Android, open the live site in Chrome. iPhone (iOS 16.4 or later), in Safari use Share, then **Add to Home Screen**, and open the site from that icon.
    - Open **Food provider**, choose the organization you'll play, tap the bell (bottom right) and allow notifications. The page should say this device gets alerts for that organization.
 
+## How to record
+
+Record the computer and the phone separately, then put them together. It's easier than mirroring the phone, and you can retake either one.
+
+- **Computer:** OBS Studio or Loom, capturing the browser window and your microphone. Record at 1920×1080 if you can.
+- **Phone:** the built-in screen recorder.
+- **Editing:** Clipchamp (included with Windows 11). Trim the redeploy waits and show the phone beside the computer at the moment you click **Ask**.
+- **Test first:** record 10 seconds on the phone while sending yourself an alert. Do Not Disturb and screen-recording privacy settings can hide the banner. On iPhone, look under Settings, Notifications, Screen Sharing.
+- **Privacy:** turn off other apps' notifications on both devices.
+- **Takes:** one per scene. Also cut a 2 to 3 minute highlight (problem, AI intake, dispatcher, phone alert, evals) to lead with, and link the full version.
+
 ## Part 1. Turn the AI on (about 2 minutes on camera)
 
 Say: "The live site runs in a free sample mode by default. Real AI costs about a cent a click, so it's off until I turn it on."
@@ -84,7 +95,7 @@ Not checked: running the chain until every destination has declined (the "no oth
 
 Say: "Everyone except the driver uses this as a website, so web push is how it would reach their phones. There are no accounts to create."
 
-1. On the phone, on **Food provider**, show the line saying this device gets alerts for your organization, then lock the phone.
+1. On the phone, on **Food provider**, show the line saying this device gets alerts for your organization, then go to the Home Screen. Don't lock the phone, because that can stop its screen recording.
 2. On the computer, on `/dispatcher`, set a load's destination to that organization and click **Ask [destination] if they can take it**.
 3. Show the notification arriving: who is asking about what, how much, and when it's expected. Tap it: that provider's page opens with the request.
 4. Tap **Accept** on the phone and show the dispatcher's status change after a reload.
@@ -92,7 +103,7 @@ Say: "Everyone except the driver uses this as a website, so web push is how it w
 
 Say: "The app sends this itself when the dispatcher asks, including when a decline automatically moves on to the next provider." Also say that anyone can pick any organization in this demo, so a real deployment would verify identity first.
 
-Not checked: none of this scene has been run on a phone. Rehearse it first.
+Checked on 2026-12-20: a notification arrived on a real phone. Not checked: tapping it, accepting from the phone, and turning alerts off. Rehearse those.
 
 ### Scene 6. Driver view (30 seconds)
 
@@ -138,6 +149,6 @@ Emergency stop if something looks wrong during the take: delete the API key in t
 
 - The AI buttons themselves (intake, suggest destinations, drafts): not run in the browser pass, to avoid paid calls without asking.
 - The live site and Vercel: I didn't touch them. Everything above was clicked through on a local copy.
-- Phone notifications (Scene 5): subscribing, receiving, tapping and turning off haven't been tried.
+- Phone notifications (Scene 5): subscribing and receiving work. Tapping the notification, accepting from the phone and turning alerts off haven't been tried.
 - The driver page, the provider's Confirm received step, and a decline chain that runs out of destinations.
 - Timings are estimates, not measured.
