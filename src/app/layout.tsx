@@ -43,7 +43,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
         <footer className="border-t border-line bg-surface">
-          <p className="mx-auto max-w-7xl px-4 py-3 text-xs text-muted sm:px-6">
+          {/* The extra bottom padding keeps this text clear of the notification bell, which only sits beside it on very wide screens. */}
+          <p className="mx-auto max-w-7xl px-4 pt-3 pb-20 text-xs text-muted sm:px-6 2xl:pb-3">
             Portfolio demo. Not affiliated with or endorsed by Feed Spokane or any organization shown. Organization names are real; all contacts, quantities,
             and donations are invented.
           </p>
