@@ -89,7 +89,7 @@ Use a load that's already picked up so you don't have to click through pickup: *
 
 Tested locally this way: Union Gospel Mission declined, then Truth Ministries declined, then House of Charity offered a later time. The order the fall-through picks comes from the rules-based ranking, so on the live site read the name off the screen and don't assume it.
 
-Not checked: running the chain until every destination has declined (the "no other destination" message), and the provider's **Confirm received** step.
+Not checked: running the chain until every destination has declined (the "no other destination" message), and, on the live site, the driver and **Confirm received** steps (both worked on a local copy on 2026-12-20).
 
 ### Scene 5. Phone notifications with OneSignal (90 seconds)
 
@@ -107,7 +107,7 @@ Checked on 2026-12-20: a notification arrived on a real phone. Not checked: tapp
 
 ### Scene 6. Driver view (30 seconds)
 
-Open `/driver`, mobile-first. Not checked in this pass; look at it once in the rehearsal before deciding how long to stay on it.
+Open `/driver`, mobile-first. **I picked it up** and **I delivered it** worked on a local copy. A load with no destination can't be marked delivered, and most claimed loads start without one, so set a destination on the dispatcher first.
 
 ### Scene 7. Metrics export (45 seconds)
 
@@ -121,7 +121,7 @@ Show [docs/eval/](eval/) or the README. Numbers to quote (from HANDOFF.md; they 
 |---|---|---|---|
 | Intake | 57 | Original 32: 88%; fresh held-out sets 13/13, 9/11, 7/7 | Original 32: 78%; 91% after fixes but overcorrects |
 | Matching | 25 | 15/15 and 10/10 (the sets are too easy, not proof it's solved) | 23/25 |
-| Drafted messages | 21 | 20/21 | 21/21 |
+| Drafted messages | 21 | 21/21 | 21/21 |
 
 Key points: models propose and a person confirms; code enforces the rules and the model only extracts or ranks; Haiku is about 40 times cheaper but measurably worse on combined quantities and whole-load fit, which is why Opus is the default.
 
@@ -150,5 +150,5 @@ Emergency stop if something looks wrong during the take: delete the API key in t
 - The AI buttons themselves (intake, suggest destinations, drafts): not run in the browser pass, to avoid paid calls without asking.
 - The live site and Vercel: I didn't touch them. Everything above was clicked through on a local copy.
 - Phone notifications (Scene 5): subscribing and receiving work. Tapping the notification, accepting from the phone and turning alerts off haven't been tried.
-- The driver page, the provider's Confirm received step, and a decline chain that runs out of destinations.
+- A decline chain that runs out of destinations.
 - Timings are estimates, not measured.
