@@ -19,6 +19,19 @@ One pipeline, **Posted → Claimed → Picked up → Delivered**, with a screen 
 - **Donor:** post surplus food in plain words or a form.
 - **Dispatcher:** an urgency-sorted board, with claim and assign checks done in code (food handler card, box-truck qualification, vehicle capacity, cold storage), destinations, and one-click status changes.
 - **Driver:** a mobile-first view of assigned pickups.
+- **Food provider:** accept or decline a load, or offer a later time, then confirm it arrived. A decline can automatically ask the next best destination.
+- **Metrics:** pounds rescued and related figures for a chosen period, exportable as CSV or JSON.
+
+## Phone notifications
+
+When a food provider is asked to take a load, the app sends a web push through [OneSignal](https://onesignal.com), and tapping it opens that provider's page. No app to install from a store and no account to create.
+
+To try it on the live demo: open **Food provider**, pick an organization, tap the bell and allow notifications. Then, on **Dispatcher**, set a load's destination to that organization and click **Ask**. On an iPhone or iPad (16.4 or later), first use Share, **Add to Home Screen**, and open the site from that icon. Tap the bell again to turn alerts off.
+
+- A subscribed device is labeled with the organization it's viewing as (a OneSignal External ID). The label is for targeting and isn't an identity check, so anyone can subscribe as any organization. A real deployment would verify identity first.
+- The message is built from stored fields only, never from free text a visitor typed.
+- A failed send never blocks the dispatcher's request.
+- It works only on the live site, and only when `ONESIGNAL_API_KEY` is set.
 
 ## Three AI features, each with a person in charge
 
@@ -73,7 +86,7 @@ The demo data: 12 donors, 11 food providers (including the warehouse), 6 drivers
 
 ## Built with
 
-Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Drizzle ORM with libSQL (a local SQLite file, or Turso for a deployed demo), the Anthropic SDK with Zod-validated structured output, and `tsx` for scripts and evals.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Drizzle ORM with libSQL (a local SQLite file, or Turso for a deployed demo), the Anthropic SDK with Zod-validated structured output, the OneSignal Web SDK for push notifications, and `tsx` for scripts and evals.
 
 ## Design credit
 
@@ -87,10 +100,11 @@ Component shapes (corner radii, control sizes, buttons, fields and cards) are ad
 | [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md) | What each AI feature is given, returns, what code decides instead, and how it's tested |
 | [`docs/eval/`](docs/eval/) | Eval reports and summaries |
 | [`docs/DEPLOY.md`](docs/DEPLOY.md) | Putting the demo online (Vercel and Turso) |
+| [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md) | Script for recording a walkthrough |
 | [`ROADMAP.md`](ROADMAP.md) | Ideas for later: routing, vehicle capacity, volunteer coordination, destination confirmation |
 | [`COMMANDS.md`](COMMANDS.md) | Commands and settings |
 | [`docs/HANDOFF.md`](docs/HANDOFF.md) | State of the project for whoever works on it next |
 
 ## What it is not
 
-A demo, not a production system. There is no authentication, nothing is sent (messages are drafts to copy), distances are straight-line, and the matcher doesn't know whether a destination is open right now. The roadmap covers what a real version would need first.
+A demo, not a production system. There is no authentication, drafted messages are never sent (you copy them; the only thing sent is the provider alert), distances are straight-line, and the matcher doesn't know whether a destination is open right now. The roadmap covers what a real version would need first.
