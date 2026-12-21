@@ -13,6 +13,15 @@ const BELL = {
   enable: true,
   prenotify: false,
   showCredit: true,
+  // Brand green instead of OneSignal's default red. The SDK reads `colors`, although the package's types leave it out.
+  colors: {
+    "circle.background": "#047a4e",
+    "circle.foreground": "white",
+    "pulse.color": "#047a4e",
+    "dialog.button.background": "#047a4e",
+    "dialog.button.background.hovering": "#03603d",
+    "dialog.button.background.active": "#03603d",
+  },
   text: {
     "tip.state.unsubscribed": "Get notifications on this device",
     "tip.state.subscribed": "Notifications are on",
