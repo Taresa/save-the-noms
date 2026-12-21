@@ -17,11 +17,10 @@ Do these an hour ahead, not on camera.
 3. Browser window: as wide as you can, and zoom out to 80% or 67% (Ctrl and minus). The dispatcher's right-hand panel is taller than a short window, which pushes "Claim and assign" and "Mark delivered" below the fold.
 4. Open these in separate tabs, in this order: Vercel project settings, the live site `/donor`, `/dispatcher`, `/provider`, `/metrics`.
 5. Close anything with personal details (email, other tabs, bookmarks bar).
-6. Set up notifications for Scene 5 on the phone you'll show:
-   - Android: open the live site in Chrome. iPhone (iOS 16.4 or later): in Safari, use Share, then **Add to Home Screen**, and open the site from that icon.
-   - Tap the bell (bottom right), allow notifications, and check that "Thanks for subscribing!" arrives.
-   - In OneSignal, under Audience, Subscriptions, use the three-dot menu on your new entry to **Add to Test Users**. Then make a segment named `Test Users` with the Test Users filter.
-   - To show subscribing on camera, tap the bell and choose **Turn off** again.
+6. Set up notifications for Scene 5:
+   - In OneSignal, under Settings, Keys & IDs, create an App API key. In Vercel, add it as `ONESIGNAL_API_KEY` with **Sensitive** on, then redeploy. Do this off camera.
+   - On the phone you'll show: Android, open the live site in Chrome. iPhone (iOS 16.4 or later), in Safari use Share, then **Add to Home Screen**, and open the site from that icon.
+   - Open **Food provider**, choose the organization you'll play, tap the bell (bottom right) and allow notifications. The page should say this device gets alerts for that organization.
 
 ## Part 1. Turn the AI on (about 2 minutes on camera)
 
@@ -85,14 +84,15 @@ Not checked: running the chain until every destination has declined (the "no oth
 
 Say: "Everyone except the driver uses this as a website, so web push is how it would reach their phones. There are no accounts to create."
 
-1. On the phone, tap the bell, choose **Turn on** and allow notifications. Show the welcome message arriving.
-2. In the OneSignal dashboard, start a new push message. Title: `Save the Noms`. Message: `Can you take 130 lbs of prepared food today? Tap to answer.` Launch URL: `https://save-the-noms.vercel.app/provider`. Send it to the **Test Users** segment only, never to all subscribers, because demo visitors who opted in would get it too.
-3. Lock the phone, or leave the site, and show the notification arriving. Tap it: the provider page opens.
-4. Back on the site, tap the bell and choose **Turn off** to show that people can leave.
+1. On the phone, on **Food provider**, show the line saying this device gets alerts for your organization, then lock the phone.
+2. On the computer, on `/dispatcher`, set a load's destination to that organization and click **Ask [destination] if they can take it**.
+3. Show the notification arriving: who is asking about what, how much, and when it's expected. Tap it: that provider's page opens with the request.
+4. Tap **Accept** on the phone and show the dispatcher's status change after a reload.
+5. Tap the bell and choose **Turn off** to show that people can leave.
 
-Say plainly: "I'm sending this one by hand. The next step is sending it automatically when the dispatcher asks a provider." Keep **Settings, Keys & IDs** off camera.
+Say: "The app sends this itself when the dispatcher asks, including when a decline automatically moves on to the next provider." Also say that anyone can pick any organization in this demo, so a real deployment would verify identity first.
 
-Not checked: none of this scene has been run. Rehearse it on the live site first. The dashboard menu names come from OneSignal's docs and may differ slightly.
+Not checked: none of this scene has been run on a phone. Rehearse it first.
 
 ### Scene 6. Driver view (30 seconds)
 
@@ -138,6 +138,6 @@ Emergency stop if something looks wrong during the take: delete the API key in t
 
 - The AI buttons themselves (intake, suggest destinations, drafts): not run in the browser pass, to avoid paid calls without asking.
 - The live site and Vercel: I didn't touch them. Everything above was clicked through on a local copy.
-- Phone notifications (Scene 5): subscribing, receiving and turning off haven't been tried.
+- Phone notifications (Scene 5): subscribing, receiving, tapping and turning off haven't been tried.
 - The driver page, the provider's Confirm received step, and a decline chain that runs out of destinations.
 - Timings are estimates, not measured.

@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { IdentityPicker } from "@/components/identity-picker";
 import { STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency } from "@/lib/format";
+import { providerExternalId } from "@/lib/onesignal";
 import { loadBoard, type DonationView } from "@/lib/queries";
+import { ProviderAlerts } from "./alerts";
 import { ConfirmReceivedForm, RespondForm } from "./respond-form";
 
 export const metadata = { title: "Food provider · Save the Noms" };
@@ -86,6 +88,7 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
       <div className="hero space-y-3 [--hero:var(--color-berry)]">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">{provider.name}</h1>
         <IdentityPicker label="You are" basePath="/provider" param="provider" current={provider.id} options={board.providers.map((p) => ({ id: p.id, name: p.name }))} />
+        <ProviderAlerts externalId={providerExternalId(provider.name)} name={provider.name} />
       </div>
 
       <section aria-label="Received from Feed Spokane">

@@ -3,9 +3,11 @@
 import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { recordMatchDecision } from "@/lib/ai/match-log";
+import { notifyProviderAsked } from "@/lib/notify";
 import { canStore, strictestStorage } from "@/lib/queries";
 import { estimateArrival } from "@/lib/rules";
 
@@ -116,6 +118,7 @@ export async function askDestination(_prev: ActionState, formData: FormData): Pr
       ? new Date(estimateArrival({ status: loaded.donation.status, pickupEnd: loaded.donation.pickupEnd.getTime() }, donor, provider, Date.now()))
       : null;
   await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId, expectedArrivalAt, autoFallThrough: parsed.data.autoFallThrough === "on" });
+  after(() => notifyProviderAsked(parsed.data.donationId, providerId));
   refresh();
   return { ok: true };
 }

@@ -2,11 +2,7 @@
 
 import { useEffect } from "react";
 import OneSignal from "react-onesignal";
-
-// The App ID is public: it ships to every browser. The REST API key is secret and does not belong in client code.
-const APP_ID = "12dfd0ef-0456-4ec4-9dbf-17352b0ca9ca";
-// A OneSignal web app works on one origin only, so local dev and Vercel preview URLs skip it.
-const SITE_ORIGIN = "https://save-the-noms.vercel.app";
+import { ONESIGNAL_APP_ID, SITE_ORIGIN } from "@/lib/onesignal";
 
 // The package's types require every one of these fields once the bell is configured.
 const BELL = {
@@ -39,18 +35,30 @@ const BELL = {
   },
 };
 
-let started = false;
+let started: Promise<boolean> | null = null;
 
-/** Starts the OneSignal Web SDK once per page load and shows its subscribe bell. */
+/**
+ * Starts the SDK once per page load. Resolves to false where it can't run: on any origin but the live site
+ * (local dev, Vercel previews) or if OneSignal fails to load.
+ */
+export function startOneSignal(): Promise<boolean> {
+  if (window.location.origin !== SITE_ORIGIN) return Promise.resolve(false);
+  // The dashboard app is set to "Custom Code", so the subscribe button is configured here.
+  // Notification permission is only requested after the visitor taps it, which iOS requires.
+  started ??= OneSignal.init({ appId: ONESIGNAL_APP_ID, notifyButton: BELL }).then(
+    () => true,
+    (error) => {
+      console.warn("OneSignal did not start", error);
+      return false;
+    },
+  );
+  return started;
+}
+
+/** Shows the subscribe bell on every page. */
 export function OneSignalInit() {
   useEffect(() => {
-    if (started || window.location.origin !== SITE_ORIGIN) return;
-    started = true;
-    // The dashboard app is set to "Custom Code", so the subscribe button is configured here.
-    // Notification permission is only requested after the visitor taps it, which iOS requires.
-    OneSignal.init({ appId: APP_ID, notifyButton: BELL }).catch((error) => {
-      console.warn("OneSignal did not start", error);
-    });
+    void startOneSignal();
   }, []);
 
   return null;
