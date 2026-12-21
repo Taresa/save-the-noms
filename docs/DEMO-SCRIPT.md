@@ -1,6 +1,6 @@
 # Demo script
 
-A recording script for the live site (https://save-the-noms.vercel.app). It starts by turning the AI on and ends by turning it off. Plan on about 8 minutes of walkthrough plus the two Vercel visits. The click-by-click Vercel steps are in [AI-SWITCH.md](AI-SWITCH.md); this file says where they fall in the recording.
+A recording script for the live site (https://save-the-noms.vercel.app). It starts by turning the AI on and ends by turning it off. Plan on about 10 minutes of walkthrough plus the two Vercel visits. The click-by-click Vercel steps are in [AI-SWITCH.md](AI-SWITCH.md); this file says where they fall in the recording.
 
 Everything in the walkthrough was clicked through in a browser on 2026-12-20 against a local copy with the AI on, except where marked "not checked". The AI calls were not run in that pass (no paid calls without asking), so the first real AI run is your rehearsal.
 
@@ -17,6 +17,11 @@ Do these an hour ahead, not on camera.
 3. Browser window: as wide as you can, and zoom out to 80% or 67% (Ctrl and minus). The dispatcher's right-hand panel is taller than a short window, which pushes "Claim and assign" and "Mark delivered" below the fold.
 4. Open these in separate tabs, in this order: Vercel project settings, the live site `/donor`, `/dispatcher`, `/provider`, `/metrics`.
 5. Close anything with personal details (email, other tabs, bookmarks bar).
+6. Set up notifications for Scene 5 on the phone you'll show:
+   - Android: open the live site in Chrome. iPhone (iOS 16.4 or later): in Safari, use Share, then **Add to Home Screen**, and open the site from that icon.
+   - Tap the bell (bottom right), allow notifications, and check that "Thanks for subscribing!" arrives.
+   - In OneSignal, under Audience, Subscriptions, use the three-dot menu on your new entry to **Add to Test Users**. Then make a segment named `Test Users` with the Test Users filter.
+   - To show subscribing on camera, tap the bell and choose **Turn off** again.
 
 ## Part 1. Turn the AI on (about 2 minutes on camera)
 
@@ -76,15 +81,28 @@ Tested locally this way: Union Gospel Mission declined, then Truth Ministries de
 
 Not checked: running the chain until every destination has declined (the "no other destination" message), and the provider's **Confirm received** step.
 
-### Scene 5. Driver view (30 seconds)
+### Scene 5. Phone notifications with OneSignal (90 seconds)
+
+Say: "Everyone except the driver uses this as a website, so web push is how it would reach their phones. There are no accounts to create."
+
+1. On the phone, tap the bell, choose **Turn on** and allow notifications. Show the welcome message arriving.
+2. In the OneSignal dashboard, start a new push message. Title: `Save the Noms`. Message: `Can you take 130 lbs of prepared food today? Tap to answer.` Launch URL: `https://save-the-noms.vercel.app/provider`. Send it to the **Test Users** segment only, never to all subscribers, because demo visitors who opted in would get it too.
+3. Lock the phone, or leave the site, and show the notification arriving. Tap it: the provider page opens.
+4. Back on the site, tap the bell and choose **Turn off** to show that people can leave.
+
+Say plainly: "I'm sending this one by hand. The next step is sending it automatically when the dispatcher asks a provider." Keep **Settings, Keys & IDs** off camera.
+
+Not checked: none of this scene has been run. Rehearse it on the live site first. The dashboard menu names come from OneSignal's docs and may differ slightly.
+
+### Scene 6. Driver view (30 seconds)
 
 Open `/driver`, mobile-first. Not checked in this pass; look at it once in the rehearsal before deciding how long to stay on it.
 
-### Scene 6. Metrics export (45 seconds)
+### Scene 7. Metrics export (45 seconds)
 
 Open `/metrics`. Show the six figures that match the terms on feedspokane.org and its 2025 Annual Report: pounds rescued, average pounds per week, food donor locations, community agencies served, vehicles used, deliveries completed. Click through the period buttons. The **Download CSV** and **View JSON** buttons both work (the CSV endpoint was checked: it returns a file named `save-the-noms-metrics-<period>.csv` with six rows). Say plainly that the data is simulated and that the definitions are your reading of Feed Spokane's terms and still need confirming with them. The "Not in this export" list at the bottom shows what the app can't produce.
 
-### Scene 7. Evals, the proof (60 seconds)
+### Scene 8. Evals, the proof (60 seconds)
 
 Show [docs/eval/](eval/) or the README. Numbers to quote (from HANDOFF.md; they are small single runs, and the answer keys are one person's judgment, so say so):
 
@@ -120,5 +138,6 @@ Emergency stop if something looks wrong during the take: delete the API key in t
 
 - The AI buttons themselves (intake, suggest destinations, drafts): not run in the browser pass, to avoid paid calls without asking.
 - The live site and Vercel: I didn't touch them. Everything above was clicked through on a local copy.
+- Phone notifications (Scene 5): subscribing, receiving and turning off haven't been tried.
 - The driver page, the provider's Confirm received step, and a decline chain that runs out of destinations.
 - Timings are estimates, not measured.
