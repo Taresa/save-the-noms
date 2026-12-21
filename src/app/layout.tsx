@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { AiStatus } from "@/components/ai-status";
+import { OneSignalInit } from "@/components/onesignal-init";
 import { RoleNav } from "@/components/role-nav";
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             and donations are invented.
           </p>
         </footer>
+        <OneSignalInit />
       </body>
     </html>
   );

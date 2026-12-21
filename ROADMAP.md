@@ -61,6 +61,13 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 | Track **fulfillment progress** against a wish list (requested vs. pledged vs. delivered) | Shows what's still missing before the date | idea |
 | Feed wish lists into **match suggestions** | Gives the matching feature explicit demand, not just inferred need | idea |
 
+## Notifications
+| Idea | Why it matters | Status |
+|---|---|---|
+| **Web push opt-in** through the OneSignal Web SDK, with no user accounts | Lets people be reached on their phones without logins | planned: SDK, service worker, subscribe bell and iPhone manifest added (2026-12-20), not yet deployed or tested with a real subscription |
+| **Send notifications** from the app: ask a provider to take a load, tell the dispatcher about a decline or later time, tell a donor a driver is coming. Target each subscription with the role-switcher identity as a OneSignal External ID | Cuts the wait on requests nobody has seen. Anyone can pick any identity in this demo, so real use needs identity verification first | idea |
+| Show **Add to Home Screen instructions** on iPhone and iPad | iOS only allows web push from a Home Screen app, so a Safari tab shows no subscribe button | idea |
+
 ## Reporting
 | Idea | Why it matters | Status |
 |---|---|---|
