@@ -7,11 +7,11 @@ export function IdentityPicker(props: { label: string; basePath: string; param: 
   const router = useRouter();
   return (
     <label className="flex items-center gap-2 text-sm text-muted">
-      <span>{props.label}</span>
+      <span className="shrink-0">{props.label}</span>
       <select
         value={props.current}
         onChange={(e) => router.push(`${props.basePath}?${props.param}=${e.target.value}`, { scroll: false })}
-        className="rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-sm font-medium text-ink"
+        className="field w-auto min-w-0 font-medium"
       >
         {props.options.map((o) => (
           <option key={o.id} value={o.id}>

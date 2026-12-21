@@ -19,8 +19,8 @@ function storageOk(c: { refrigerated?: boolean; freezer?: boolean; hasRefrigerat
   return need === "frozen" ? freezer : need === "refrigerated" ? fridge || freezer : true;
 }
 
-const field = "w-full rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm text-ink disabled:bg-sunken";
-const primary = "rounded-md bg-brand px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-strong disabled:opacity-50";
+const field = "field";
+const primary = "btn btn-primary";
 
 function Message({ state }: { state: ActionState }) {
   if (!state.error) return null;
@@ -68,7 +68,7 @@ function DestinationSuggester(props: {
         type="button"
         onClick={ask}
         disabled={pending}
-        className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50"
+        className="btn btn-ai"
       >
         {pending ? "Thinking…" : result?.ok ? "Suggest again" : "Suggest destinations"}
       </button>
@@ -243,7 +243,7 @@ export function ProviderForm(props: { donationId: number; storage: Storage; prov
         }}
       />
       <Message state={state} />
-      <button type="submit" disabled={pending} className="rounded-md border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">
+      <button type="submit" disabled={pending} className="btn btn-outline">
         {pending ? "Saving…" : props.currentId ? "Change destination" : "Set destination"}
       </button>
     </form>
@@ -275,7 +275,7 @@ export function AskButton(props: { donationId: number; providerName: string; dec
         <span>If they decline, automatically ask the next best destination</span>
       </label>
       <Message state={state} />
-      <button type="submit" disabled={pending} className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50">
+      <button type="submit" disabled={pending} className="btn btn-outline">
         {pending ? "Asking…" : props.declined ? `Ask ${props.providerName} again` : `Ask ${props.providerName} if they can take it`}
       </button>
     </form>

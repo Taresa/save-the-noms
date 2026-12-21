@@ -32,7 +32,7 @@ async function DonorView({ searchParams }: { searchParams: Promise<Record<string
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="hero flex flex-wrap items-end justify-between gap-3 [--hero:var(--color-tangerine)]">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Share surplus food</h1>
           <p className="text-sm text-muted">Post what you have. A dispatcher will arrange the pickup.</p>
@@ -41,7 +41,7 @@ async function DonorView({ searchParams }: { searchParams: Promise<Record<string
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-        <section className="rounded-card border border-line bg-surface p-5">
+        <section className="card p-5">
           <PostForm donorId={donor.id} nowMs={now} />
         </section>
 
@@ -52,7 +52,7 @@ async function DonorView({ searchParams }: { searchParams: Promise<Record<string
           ) : (
             <ul className="space-y-2">
               {mine.slice(0, 8).map((d) => (
-                <li key={d.id} className="rounded-card border border-line bg-surface px-4 py-3">
+                <li key={d.id} className="card px-4 py-3">
                   <p className="text-sm font-medium text-ink">{d.items.map((i) => i.description).join(", ")}</p>
                   <p className="text-xs text-muted">
                     {formatLbs(d.totalLbs)} · pickup {formatTime(d.pickupStart)} to {formatTime(d.pickupEnd)}

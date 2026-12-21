@@ -31,8 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <header className="border-b border-line bg-surface">
+          <div aria-hidden className="h-1.5 bg-[linear-gradient(90deg,var(--color-tomato),var(--color-tangerine),var(--color-sun),var(--color-leaf),var(--color-sky),var(--color-grape),var(--color-berry))]" />
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <Link href="/" className="font-display text-xl font-semibold tracking-tight text-brand-strong">
+              <span aria-hidden className="mr-1.5">🥕</span>
               Save the Noms
             </Link>
             <RoleNav />

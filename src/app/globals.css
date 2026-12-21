@@ -1,32 +1,48 @@
 @import "tailwindcss";
 
 /*
-  "Harvest" design tokens. Warm neutrals, forest-green brand, serif headings.
+  "Farmers' market" design tokens: warm cream, leaf-green brand, serif headings and a set of bright accents.
   Components use these names (bg-canvas, text-ink, bg-brand ...) instead of raw palette classes,
   so the whole look can be re-themed from this one block.
+
+  Component shapes (radii, control heights, buttons, fields, cards) are adapted from the
+  "shadcn ui kit community edition" by Obra Studio, CC BY 4.0. Colors and headings are our own.
 */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-fraunces);
 
-  --color-canvas: #faf6ee;
+  --color-canvas: #fffaf0;
   --color-surface: #ffffff;
-  --color-sunken: #f1ebdf;
+  --color-sunken: #fff0d6;
 
-  --color-ink: #2a2520;
-  --color-ink-soft: #4a423a;
-  --color-muted: #6f655a;
-  --color-faint: #a39a8d;
+  --color-ink: #2b2140;
+  --color-ink-soft: #473d5e;
+  --color-muted: #6a617d;
+  --color-faint: #a49cb4;
 
-  --color-line: #e8dfd0;
-  --color-line-strong: #d4c8b4;
+  --color-line: #f4e2c2;
+  --color-line-strong: #e5cb9f;
 
-  --color-brand: #1f6b46;
-  --color-brand-strong: #15533a;
-  --color-brand-soft: #e6f2ea;
-  --color-brand-line: #b5d6c1;
+  --color-brand: #047a4e;
+  --color-brand-strong: #03603d;
+  --color-brand-soft: #d8f8e6;
+  --color-brand-line: #86dfb2;
 
+  /* Bright accents. Decorative fills and borders; put ink (not white) text on them. */
+  --color-tangerine: #ff8a1f;
+  --color-sun: #ffc933;
+  --color-tomato: #ff5d62;
+  --color-berry: #e8459f;
+  --color-grape: #7c4dff;
+  --color-sky: #1fb0ff;
+  --color-leaf: #2ecc71;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
   --radius-card: 0.875rem;
 }
 
@@ -43,4 +59,91 @@ h2 {
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* Buttons: pair `btn` with one variant. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+@utility btn-primary {
+  background-color: var(--color-brand);
+  color: #fff;
+  &:hover:not(:disabled) {
+    background-color: var(--color-brand-strong);
+  }
+}
+
+@utility btn-outline {
+  border-color: var(--color-line-strong);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  &:hover:not(:disabled) {
+    background-color: var(--color-sunken);
+  }
+}
+
+/* The AI helpers get their own color so they're easy to spot. */
+@utility btn-ai {
+  border-color: color-mix(in srgb, var(--color-grape) 45%, white);
+  background-color: color-mix(in srgb, var(--color-grape) 10%, white);
+  color: #4a1fc4;
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-grape) 18%, white);
+  }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  &:disabled {
+    background-color: var(--color-sunken);
+  }
+}
+
+@utility card {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(43 33 64 / 0.08);
+}
+
+/* Page header banner. Set the color with `[--hero:var(--color-...)]`. */
+@utility hero {
+  border: 1px solid color-mix(in srgb, var(--hero) 35%, white);
+  border-left: 0.5rem solid var(--hero);
+  border-radius: var(--radius-card);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--hero) 22%, white), color-mix(in srgb, var(--hero) 6%, white));
+  padding: 1rem 1.25rem;
+}
+
+/* A tinted tile with a bright top edge, for headline numbers. Set the color with `[--tile:var(--color-...)]`. */
+@utility tile {
+  border: 1px solid color-mix(in srgb, var(--tile) 35%, white);
+  border-top: 0.25rem solid var(--tile);
+  border-radius: var(--radius-card);
+  background-color: color-mix(in srgb, var(--tile) 10%, white);
+  padding: 0.75rem 1rem;
 }

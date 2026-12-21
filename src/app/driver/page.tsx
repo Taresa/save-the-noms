@@ -11,7 +11,7 @@ const tel = (phone: string) => `tel:${phone.replace(/\D/g, "")}`;
 
 function Call({ name, phone, role }: { name: string; phone: string; role?: string | null }) {
   return (
-    <a href={tel(phone)} className="flex items-center justify-between rounded-md border border-line px-3 py-2.5 text-sm active:bg-canvas">
+    <a href={tel(phone)} className="flex items-center justify-between rounded-lg border border-line-strong px-3 py-2.5 text-sm active:bg-sunken">
       <span className="text-ink-soft">
         {name}
         {role ? <span className="text-muted">, {role}</span> : null}
@@ -29,7 +29,7 @@ function Pickup({ d, now }: { d: DonationView; now: number }) {
   const pickedUp = d.status === "picked_up";
 
   return (
-    <li className="space-y-3 rounded-xl border border-line bg-surface p-4">
+    <li className="card space-y-3 border-t-4 border-t-sky p-4">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-muted">{pickedUp ? "Deliver next" : "Pick up"}</p>
         <h2 className="text-lg font-semibold tracking-tight text-ink">{pickedUp ? (provider?.name ?? "Destination not set yet") : d.donor.name}</h2>
@@ -88,7 +88,7 @@ async function DriverView({ searchParams }: { searchParams: Promise<Record<strin
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <div className="space-y-3">
+      <div className="hero space-y-3 [--hero:var(--color-sky)]">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Your pickups</h1>
         <IdentityPicker label="You are" basePath="/driver" param="driver" current={driver.id} options={board.drivers.map((d) => ({ id: d.id, name: d.name }))} />
         {!driver.foodHandlerCard && (
