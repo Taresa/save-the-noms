@@ -7,15 +7,15 @@ import { MessageDrafts } from "./drafts";
 
 const URGENCY_STYLE: Record<Urgency, string> = {
   overdue: "bg-red-100 text-red-800",
-  critical: "bg-red-50 text-red-700",
-  soon: "bg-amber-50 text-amber-800",
-  ok: "bg-sunken text-muted",
+  critical: "bg-red-100 text-red-700",
+  soon: "bg-amber-100 text-amber-800",
+  ok: "bg-brand-soft text-brand-strong",
 };
 
 const STORAGE_STYLE = {
   ambient: "bg-sunken text-ink-soft",
-  refrigerated: "bg-sky-50 text-sky-800",
-  frozen: "bg-indigo-50 text-indigo-800",
+  refrigerated: "bg-sky-100 text-sky-800",
+  frozen: "bg-violet-100 text-violet-800",
 } as const;
 
 function Chip({ className, children }: { className: string; children: React.ReactNode }) {
@@ -46,15 +46,15 @@ function Stats({ board, now }: { board: Board; now: number }) {
   const atRisk = board.donations.filter((d) => d.status !== "delivered" && urgency(d.safeBy, now) !== "ok").length;
 
   const stats = [
-    { label: "Waiting for dispatch", value: String(posted.length), sub: `${formatLbs(awaiting)} on offer` },
-    { label: "Running out of time", value: String(atRisk), sub: "safe for under 8 hours" },
-    { label: "Median time to claim", value: timeToClaim === null ? "–" : formatDuration(timeToClaim), sub: "posted → claimed" },
-    { label: "Delivered, last 7 days", value: formatLbs(delivered), sub: "in this demo data" },
+    { label: "Waiting for dispatch", value: String(posted.length), sub: `${formatLbs(awaiting)} on offer`, tile: "[--tile:var(--color-tangerine)]" },
+    { label: "Running out of time", value: String(atRisk), sub: "safe for under 8 hours", tile: "[--tile:var(--color-tomato)]" },
+    { label: "Median time to claim", value: timeToClaim === null ? "–" : formatDuration(timeToClaim), sub: "posted → claimed", tile: "[--tile:var(--color-grape)]" },
+    { label: "Delivered, last 7 days", value: formatLbs(delivered), sub: "in this demo data", tile: "[--tile:var(--color-leaf)]" },
   ];
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {stats.map((s) => (
-        <div key={s.label} className="rounded-card border border-line bg-surface px-4 py-3">
+        <div key={s.label} className={`tile ${s.tile}`}>
           <dt className="text-xs font-medium text-muted">{s.label}</dt>
           <dd className="mt-1 text-2xl font-semibold tracking-tight text-ink">{s.value}</dd>
           <dd className="text-xs text-muted">{s.sub}</dd>
@@ -95,7 +95,7 @@ function Row({ d, selected, now }: { d: DonationView; selected: boolean; now: nu
       href={`/dispatcher?donation=${d.id}`}
       scroll={false}
       aria-current={selected ? "true" : undefined}
-      className={`block rounded-card border px-4 py-3 transition-colors ${selected ? "border-brand bg-brand-soft/50" : "border-line bg-surface hover:border-line-strong"}`}
+      className={`block rounded-card border px-4 py-3 transition-colors ${selected ? "border-brand bg-brand-soft shadow-sm" : "border-line bg-surface hover:border-tangerine"}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -180,7 +180,7 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
   ] as const;
 
   return (
-    <aside className="space-y-5 rounded-card border border-line bg-surface p-5 lg:sticky lg:top-4">
+    <aside className="card space-y-5 p-5 lg:sticky lg:top-4">
       <header>
         <div className="flex items-start justify-between gap-3">
           <div>

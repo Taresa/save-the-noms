@@ -75,6 +75,10 @@ The demo data: 12 donors, 11 food providers (including the warehouse), 6 drivers
 
 Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Drizzle ORM with libSQL (a local SQLite file, or Turso for a deployed demo), the Anthropic SDK with Zod-validated structured output, and `tsx` for scripts and evals.
 
+## Design credit
+
+Component shapes (corner radii, control sizes, buttons, fields and cards) are adapted from the [shadcn ui kit community edition](https://www.figma.com/community/file/1514746685758799870) by Obra Studio, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Colors and headings are this project's own.
+
 ## Docs
 
 | | |

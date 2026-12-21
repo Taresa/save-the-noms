@@ -18,7 +18,7 @@ type Row = {
 };
 const blank = (): Row => ({ description: "", quantity: "", unit: "", estimatedLbs: "", storageType: "refrigerated", perishability: "high" });
 
-const input = "w-full rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm text-ink";
+const input = "field";
 const label = "mb-1 block text-xs font-medium text-muted";
 const initial: PostState = {};
 
@@ -190,7 +190,7 @@ function DonationFields(props: { donorId: number; nowMs: number; pending: boolea
             type="button"
             onClick={fillFromMessage}
             disabled={isReading || message.trim().length < 3}
-            className="rounded-md border border-brand bg-surface px-3 py-1.5 text-sm font-medium text-brand-strong hover:bg-brand-soft disabled:opacity-50"
+            className="btn btn-ai"
           >
             {isReading ? "Reading your message…" : "Fill in the items from my message"}
           </button>
@@ -206,7 +206,7 @@ function DonationFields(props: { donorId: number; nowMs: number; pending: boolea
                 setMessage(ex.message);
                 setReading({ kind: "idle" });
               }}
-              className="rounded-full border border-line-strong bg-surface px-2.5 py-1 font-medium text-ink-soft hover:bg-canvas"
+              className="rounded-full border border-tangerine/50 bg-tangerine/10 px-2.5 py-1 font-medium text-ink hover:bg-tangerine/25"
             >
               {ex.label}
             </button>
@@ -261,14 +261,14 @@ function DonationFields(props: { donorId: number; nowMs: number; pending: boolea
         </p>
       )}
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={props.pending} className="rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-strong disabled:opacity-50">
+        <button type="submit" disabled={props.pending} className="btn btn-primary px-4">
           {props.pending ? "Posting…" : "Post donation"}
         </button>
         <button
           type="button"
           onClick={clearForm}
           disabled={props.pending || pristine}
-          className="rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50"
+          className="btn btn-outline"
         >
           Clear form
         </button>

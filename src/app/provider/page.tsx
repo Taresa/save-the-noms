@@ -39,7 +39,7 @@ function Load({ d, now, hideSafety, children }: { d: DonationView; now: number; 
   const u = urgency(d.safeBy, now);
   const tone = u === "overdue" || u === "critical" ? "text-red-700" : u === "soon" ? "text-amber-800" : "text-muted";
   return (
-    <li className="space-y-3 rounded-card border border-line bg-surface p-4">
+    <li className="space-y-3 card p-4">
       <div>
         <h3 className="font-semibold text-ink">
           {formatLbs(d.totalLbs)} · {STORAGE_LABEL[d.storage]}
@@ -83,7 +83,7 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="space-y-3">
+      <div className="hero space-y-3 [--hero:var(--color-berry)]">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">{provider.name}</h1>
         <IdentityPicker label="You are" basePath="/provider" param="provider" current={provider.id} options={board.providers.map((p) => ({ id: p.id, name: p.name }))} />
       </div>
@@ -91,11 +91,11 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
       <section aria-label="Received from Feed Spokane">
         <dl className="grid grid-cols-3 gap-3">
           {[
-            { label: "Received from Feed Spokane", value: formatLbs(totalLbs), sub: `${received.length} ${received.length === 1 ? "delivery" : "deliveries"} in this demo data` },
-            { label: "Last 7 days", value: formatLbs(weekLbs), sub: "delivered to you" },
-            { label: "To answer or confirm", value: String(awaiting.length + unconfirmed.length), sub: `${awaiting.length} to answer, ${unconfirmed.length} to confirm` },
+            { label: "Received from Feed Spokane", tile: "[--tile:var(--color-leaf)]", value: formatLbs(totalLbs), sub: `${received.length} ${received.length === 1 ? "delivery" : "deliveries"} in this demo data` },
+            { label: "Last 7 days", tile: "[--tile:var(--color-sky)]", value: formatLbs(weekLbs), sub: "delivered to you" },
+            { label: "To answer or confirm", tile: "[--tile:var(--color-berry)]", value: String(awaiting.length + unconfirmed.length), sub: `${awaiting.length} to answer, ${unconfirmed.length} to confirm` },
           ].map((s) => (
-            <div key={s.label} className="rounded-card border border-line bg-surface px-4 py-3">
+            <div key={s.label} className={`tile ${s.tile}`}>
               <dt className="text-xs font-medium text-muted">{s.label}</dt>
               <dd className="mt-1 text-2xl font-semibold tracking-tight text-ink">{s.value}</dd>
               <dd className="text-xs text-muted">{s.sub}</dd>

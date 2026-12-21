@@ -21,7 +21,7 @@ async function MetricsView({ searchParams }: { searchParams: Promise<Record<stri
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
+      <div className="hero [--hero:var(--color-grape)]">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Metrics export</h1>
         <p className="text-sm text-muted">
           The figures Feed Spokane publishes on its Impact page and in its annual report, worked out from delivered loads here. Download them to update the website or a report.
@@ -34,7 +34,7 @@ async function MetricsView({ searchParams }: { searchParams: Promise<Record<stri
             key={p.key}
             href={`/metrics?period=${p.key}`}
             aria-current={p.key === report.period.key ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${p.key === report.period.key ? "bg-brand text-white" : "bg-sunken text-ink-soft hover:text-ink"}`}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${p.key === report.period.key ? "bg-brand text-white" : "bg-sunken text-ink-soft hover:bg-sun/50 hover:text-ink"}`}
           >
             {p.label}
           </Link>
@@ -47,10 +47,10 @@ async function MetricsView({ searchParams }: { searchParams: Promise<Record<stri
             {report.period.label} <span className="font-normal text-muted">· {day(report.period.start)} to {day(report.period.end)}</span>
           </h2>
           <div className="flex gap-2 text-sm">
-            <a href={`/api/metrics?period=${report.period.key}&format=csv`} className="rounded-md border border-brand bg-surface px-3 py-1.5 font-medium text-brand-strong hover:bg-brand-soft">
+            <a href={`/api/metrics?period=${report.period.key}&format=csv`} className="btn btn-primary">
               Download CSV
             </a>
-            <a href={`/api/metrics?period=${report.period.key}&format=json`} className="rounded-md border border-line-strong bg-surface px-3 py-1.5 font-medium text-ink hover:bg-canvas">
+            <a href={`/api/metrics?period=${report.period.key}&format=json`} className="btn btn-outline">
               View JSON
             </a>
           </div>
@@ -58,7 +58,7 @@ async function MetricsView({ searchParams }: { searchParams: Promise<Record<stri
 
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {report.metrics.map((m) => (
-            <div key={m.metric} className="rounded-card border border-line bg-surface px-4 py-3">
+            <div key={m.metric} className="card border-t-4 border-t-grape px-4 py-3">
               <dt className="text-xs font-medium text-muted">{m.siteLabel || "Deliveries completed"}</dt>
               <dd className="mt-1 text-2xl font-semibold tracking-tight text-ink">
                 {fmt(m.value)} <span className="text-sm font-normal text-muted">{m.unit}</span>
