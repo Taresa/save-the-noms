@@ -8,6 +8,7 @@ import { db, schema } from "@/db";
 import { notifyVolunteerPicked } from "@/lib/shift-notify";
 import { pacificToMs } from "@/lib/pacific";
 import { formatMinuteOfDay } from "@/lib/availability";
+import { shiftHasStarted } from "@/lib/shifts";
 import { shiftIsOver, weekdayOf, withinOpenHours } from "@/lib/shifts";
 import type { ActionState } from "../actions";
 
@@ -143,3 +144,20 @@ export async function unassignVolunteer(_prev: ActionState, formData: FormData):
   return { ok: true };
 }
 
+
+/** Records whether an accepted volunteer showed up. "clear" undoes a mark. Only possible once the shift has started. */
+export async function markAttendance(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ assignmentId: id, attendance: z.enum([...schema.ATTENDANCE, "clear"]) }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid request." };
+  const [row] = await db.select().from(schema.shiftAssignments).where(eq(schema.shiftAssignments.id, parsed.data.assignmentId));
+  if (!row) return { error: "That assignment no longer exists." };
+  if (row.status !== "accepted") return { error: "Only a volunteer who accepted the shift can be marked." };
+  const [shift] = await db.select().from(schema.shifts).where(eq(schema.shifts.id, row.shiftId));
+  if (!shift || !shiftHasStarted(shift, Date.now())) return { error: "The shift hasn't started yet." };
+  await db
+    .update(schema.shiftAssignments)
+    .set({ attendance: parsed.data.attendance === "clear" ? null : parsed.data.attendance })
+    .where(eq(schema.shiftAssignments.id, row.id));
+  refresh();
+  return { ok: true };
+}

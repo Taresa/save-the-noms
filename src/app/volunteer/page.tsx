@@ -6,18 +6,20 @@ import { IdentityPicker } from "@/components/identity-picker";
 import { AddTimes, ActiveToggle, AvailabilityToggle, DetailsForm } from "./forms";
 import { DeviceAlerts } from "@/components/device-alerts";
 import { volunteerExternalId } from "@/lib/onesignal";
+import { MyHours } from "./hours-section";
 import { DispatcherEditNote, MyShifts, TimesList } from "./sections";
 
 export const metadata = { title: "Volunteer · Save the Noms" };
 
 async function VolunteerView({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await io();
-  const [params, volunteers, allTimes, shifts, shiftRows] = await Promise.all([
+  const [params, volunteers, allTimes, shifts, shiftRows, extras] = await Promise.all([
     searchParams,
     db.select().from(schema.volunteers),
     db.select().from(schema.volunteerAvailability),
     db.select().from(schema.shifts),
     db.select().from(schema.shiftAssignments),
+    db.select().from(schema.volunteerHours),
   ]);
   const raw = Array.isArray(params.volunteer) ? params.volunteer[0] : params.volunteer;
   // Active volunteers first, then people who deactivated, so they can still find their way back.
@@ -32,6 +34,9 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
     );
   }
 
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  // eslint-disable-next-line react-hooks/purity -- request-time read after `await io()`
+  const now = Date.now();
   const times = allTimes.filter((w) => w.volunteerId === me.id);
 
   return (
@@ -75,6 +80,8 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
       ) : (
         <>
           <MyShifts volunteerId={me.id} shifts={shifts} rows={shiftRows.filter((r) => r.volunteerId === me.id)} />
+
+          <MyHours me={me} shifts={shifts} rows={shiftRows} extras={extras} from={one(params.from)} to={one(params.to)} nowMs={now} />
 
           <section className="card space-y-3 p-4">
             <h2 className="font-semibold text-ink">Right now</h2>

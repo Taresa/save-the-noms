@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { VOLUNTEER_SKILLS, WEEKDAYS } from "@/db/schema";
 import { skillName } from "@/lib/volunteers";
 import type { ActionState } from "../actions";
-import { addOpenHours, assignVolunteer, createShift, deleteShift, removeOpenHours, unassignVolunteer } from "./actions";
+import { addOpenHours, assignVolunteer, createShift, deleteShift, markAttendance, removeOpenHours, unassignVolunteer } from "./actions";
 
 // Monday first, to match the volunteer's form.
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -141,6 +141,34 @@ export function CreateShiftForm({ today }: { today: string }) {
       <button type="submit" disabled={pending} className="btn btn-primary">
         {pending ? "Adding…" : "Add shift"}
       </button>
+    </form>
+  );
+}
+
+/** Showed up / No-show for one accepted volunteer on a shift that has started. The chosen one is highlighted; tap it again to undo. */
+export function AttendanceButtons({ assignmentId, attendance, name }: { assignmentId: number; attendance: "showed" | "no_show" | null; name: string }) {
+  const [state, action, pending] = useActionState(markAttendance, {});
+  const button = (value: "showed" | "no_show", label: string) => (
+    <button
+      type="submit"
+      name="attendance"
+      value={attendance === value ? "clear" : value}
+      disabled={pending}
+      aria-pressed={attendance === value}
+      aria-label={`${label}: ${name}`}
+      className={`btn ${attendance === value ? "btn-primary" : "btn-outline"}`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <form action={action} className="space-y-1">
+      <input type="hidden" name="assignmentId" value={assignmentId} />
+      <div className="flex flex-wrap gap-2">
+        {button("showed", "Showed up")}
+        {button("no_show", "No-show")}
+      </div>
+      {state.error && <p role="alert" className="text-sm text-red-800">{state.error}</p>}
     </form>
   );
 }

@@ -5,9 +5,10 @@ import { db, schema } from "@/db";
 import { DeviceAlerts } from "@/components/device-alerts";
 import { availabilityWarning, checkAvailability, formatMinuteOfDay, summarizeAvailability, type AvailabilityCheck } from "@/lib/availability";
 import { DISPATCHER_EXTERNAL_ID } from "@/lib/onesignal";
-import { formatShiftDate, formatShiftTime, shiftIsOver, shiftWindow, todayPacific } from "@/lib/shifts";
+import { addDays } from "@/lib/hours";
+import { formatShiftDate, formatShiftTime, shiftHasStarted, shiftIsOver, shiftWindow, todayPacific } from "@/lib/shifts";
 import { skillName } from "@/lib/volunteers";
-import { AddHoursForm, AssignButton, CreateShiftForm, DeleteShiftButton, RemoveHoursButton, UnassignButton } from "./forms";
+import { AddHoursForm, AssignButton, AttendanceButtons, CreateShiftForm, DeleteShiftButton, RemoveHoursButton, UnassignButton } from "./forms";
 
 export const metadata = { title: "Shifts · Save the Noms" };
 
@@ -78,6 +79,11 @@ async function ShiftsView({ searchParams }: { searchParams: Promise<Record<strin
   const needsReplacement = upcoming.filter((s) => rowsOf(s.id).some((r) => r.status === "declined") && staffed(rowsOf(s.id)) < s.slots);
 
   const today = todayPacific(now);
+  // Shifts that have started in the last 30 days and have someone who accepted: the dispatcher records who showed up.
+  const recent = shifts
+    .filter((s) => shiftHasStarted(s, now) && s.date >= addDays(today, -30) && rowsOf(s.id).some((r) => r.status === "accepted"))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.startMinute - a.startMinute);
+  const unmarked = recent.reduce((n, s) => n + rowsOf(s.id).filter((r) => r.status === "accepted" && !r.attendance).length, 0);
   const hoursSorted = DAY_ORDER.flatMap((d) => openHours.filter((h) => h.weekday === d).sort((a, b) => a.startMinute - b.startMinute));
 
   return (
@@ -147,6 +153,44 @@ async function ShiftsView({ searchParams }: { searchParams: Promise<Record<strin
 
         {selected && <ShiftPanel shift={selected} rows={rowsOf(selected.id)} volunteers={volunteers} allTimes={allTimes} nameOf={nameOf} />}
       </div>
+
+      {recent.length > 0 && (
+        <section aria-label="Did they show up?" className="card space-y-3 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold text-ink">Did they show up?</h2>
+            <Link href="/dispatcher/hours" className="text-sm font-medium text-brand-strong underline">
+              Volunteer hours report
+            </Link>
+          </div>
+          <p className="text-sm text-muted">
+            Mark each volunteer who accepted a shift. Hours count only for people marked as showing up.
+            {unmarked > 0 ? ` ${unmarked} not marked yet.` : " Everyone is marked."}
+          </p>
+          <ul className="divide-y divide-line">
+            {recent.map((s) => (
+              <li key={s.id} className="space-y-2 py-3">
+                <p className="text-sm">
+                  <span className="font-medium text-ink">
+                    {formatShiftDate(s.date)}, {formatShiftTime(s)}
+                  </span>{" "}
+                  · {skillName(s.workType)}
+                  {!shiftIsOver(s, now) && <span className="ml-2 text-muted">(in progress)</span>}
+                </p>
+                <ul className="space-y-2">
+                  {rowsOf(s.id)
+                    .filter((r) => r.status === "accepted")
+                    .map((r) => (
+                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <WithContact v={volunteers.find((x) => x.id === r.volunteerId)} />
+                        <AttendanceButtons assignmentId={r.id} attendance={r.attendance} name={nameOf(r.volunteerId)} />
+                      </li>
+                    ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card space-y-3 p-4">
@@ -266,11 +310,11 @@ function ShiftPanel({
                   return (
                     <li key={v.id} className="flex items-start justify-between gap-3 py-2">
                       <div className="min-w-0 space-y-0.5 text-sm">
-                        <p className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <WithContact v={v} />
                           {v.isLead && <Chip className="bg-brand-soft text-brand-strong">Lead</Chip>}
                           {matches ? <Chip className="bg-leaf/40 text-ink">Does {skillName(shift.workType).toLowerCase()}</Chip> : <Chip className="bg-sunken text-ink-soft">Doesn&apos;t list this work</Chip>}
-                        </p>
+                        </div>
                         <p className="text-muted">{summarizeAvailability(times)}</p>
                         {warning && <p className="text-amber-800">{warning}</p>}
                       </div>
@@ -302,6 +346,9 @@ export default function ShiftsPage({ searchParams }: PageProps<"/dispatcher/shif
             <p className="text-sm text-muted">Set what needs staffing during Feed Spokane&apos;s open hours, then pick volunteers. They get an alert and answer yes or no.</p>
           </div>
           <span className="flex gap-4 text-sm font-medium">
+            <Link href="/dispatcher/hours" className="text-brand-strong underline">
+              Hours
+            </Link>
             <Link href="/dispatcher/volunteers" className="text-brand-strong underline">
               Volunteers
             </Link>
