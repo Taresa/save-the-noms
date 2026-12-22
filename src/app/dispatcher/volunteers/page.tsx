@@ -112,6 +112,11 @@ async function VolunteersView({ searchParams }: { searchParams: Promise<Record<s
                 </a>{" "}
                 · {selected.email}
               </p>
+              <p className="text-xs text-muted">
+                {selected.foodSafetyAcceptedAt
+                  ? `Accepted the food safety rules on ${selected.foodSafetyAcceptedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" })}.`
+                  : "Has not accepted the food safety rules (signed up before the checkbox existed)."}
+              </p>
               <p className="text-xs text-muted">Changes made here are marked as made by the dispatcher, and the volunteer sees that on their page.</p>
             </div>
 
@@ -187,9 +192,14 @@ export default function VolunteersPage({ searchParams }: PageProps<"/dispatcher/
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Volunteers</h1>
           <p className="text-sm text-muted">Who is signed up, what they can do, and when they can help. You can change anything here if a volunteer reaches out.</p>
         </div>
-        <Link href="/dispatcher" className="text-sm font-medium text-brand-strong underline">
-          Back to dispatch
-        </Link>
+        <span className="flex gap-4 text-sm font-medium">
+          <Link href="/dispatcher/shifts" className="text-brand-strong underline">
+            Shifts
+          </Link>
+          <Link href="/dispatcher" className="text-brand-strong underline">
+            Back to dispatch
+          </Link>
+        </span>
       </div>
       <Suspense fallback={<p className="text-sm text-muted">Loading volunteers…</p>}>
         <VolunteersView searchParams={searchParams} />

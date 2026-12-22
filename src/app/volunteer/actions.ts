@@ -13,7 +13,7 @@ import type { ActionState } from "../dispatcher/actions";
 // stops a visitor from sending by=dispatcher, so it is a label, not a permission.
 
 /** What the details forms send back on an error, so the person doesn't have to retype everything. */
-export type DetailsState = ActionState & { values?: { name: string; phone: string; email: string; skills: string[] } };
+export type DetailsState = ActionState & { values?: { name: string; phone: string; email: string; skills: string[]; foodSafety?: boolean } };
 
 const id = z.coerce.number().int().positive();
 const by = z.enum(schema.EDITORS).default("volunteer");
@@ -110,12 +110,14 @@ async function emailTaken(email: string, exceptId?: number) {
 
 export async function signUp(_prev: DetailsState, formData: FormData): Promise<DetailsState> {
   const read = readDetails(formData);
-  if (read.error || !read.details) return { error: read.error, values: read.values };
-  if (await emailTaken(read.details.email)) return { error: "Someone already signed up with that email. Choose yourself from the list on the volunteer page.", values: read.values };
+  const foodSafety = formData.get("foodSafety") === "on";
+  if (read.error || !read.details) return { error: read.error, values: { ...read.values, foodSafety } };
+  if (!foodSafety) return { error: "Please read the food safety rules and tick the box to say you will follow them.", values: { ...read.values, foodSafety } };
+  if (await emailTaken(read.details.email)) return { error: "Someone already signed up with that email. Choose yourself from the list on the volunteer page.", values: { ...read.values, foodSafety } };
 
   const [created] = await db
     .insert(schema.volunteers)
-    .values({ ...read.details, skills: read.skills, ...stamp("volunteer") })
+    .values({ ...read.details, skills: read.skills, foodSafetyAcceptedAt: new Date(), ...stamp("volunteer") })
     .returning({ id: schema.volunteers.id });
   redirect(`/volunteer?volunteer=${created.id}`);
 }

@@ -10,6 +10,8 @@
  */
 import { db, schema } from "./index";
 import { safeByFor } from "../lib/rules";
+import { pacificParts } from "../lib/pacific";
+import { weekdayOf } from "../lib/shifts";
 
 type Storage = "ambient" | "refrigerated" | "frozen";
 type Perish = "high" | "medium" | "low";
@@ -167,6 +169,9 @@ async function main() {
   await db.delete(schema.donations);
   await db.delete(schema.vehicles);
   await db.delete(schema.drivers);
+  await db.delete(schema.shiftAssignments);
+  await db.delete(schema.shifts);
+  await db.delete(schema.openHours);
   await db.delete(schema.volunteerAvailability);
   await db.delete(schema.volunteers);
   await db.delete(schema.foodProviders);
@@ -195,6 +200,7 @@ async function main() {
       phone: phone(50 + i),
       email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.driver`),
       skills: driverExtras[i].skills,
+      foodSafetyAcceptedAt: new Date(now),
       isLead: driverExtras[i].isLead ?? false,
     })),
   ).returning();
@@ -204,6 +210,7 @@ async function main() {
   const otherRows = await db.insert(schema.volunteers).values(
     otherVolunteers.map(([name, skills, isLead, active, unavailable], i) => ({
       name, skills, isLead, active, unavailable,
+      foodSafetyAcceptedAt: new Date(now),
       phone: phone(60 + i),
       email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.volunteer`),
     })),
@@ -211,6 +218,26 @@ async function main() {
   await db.insert(schema.volunteerAvailability).values(
     otherVolunteers.flatMap(([, , , , , times], i) => times.map(([weekday, from, to]) => ({ volunteerId: otherRows[i].id, weekday, startMinute: from * 60, endMinute: to * 60 }))),
   );
+
+  // Placeholder open hours (every day, 9 to 5) and a few shifts on the next open days, so the shifts page has something in it.
+  await db.insert(schema.openHours).values([0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMinute: 9 * 60, endMinute: 17 * 60 })));
+  const openDates: string[] = [];
+  for (let day = 1; openDates.length < 3 && day < 14; day++) {
+    const date = pacificParts(now + day * 24 * HOUR).date;
+    if (weekdayOf(date) >= 1 && weekdayOf(date) <= 5) openDates.push(date);
+  }
+  const shiftRows = await db.insert(schema.shifts).values([
+    { date: openDates[0], startMinute: 9 * 60, endMinute: 12 * 60, workType: "sorting" as const, slots: 3, instructions: "Sort the morning produce donations and pack boxes for the pantry. Wear closed-toe shoes." },
+    { date: openDates[1], startMinute: 13 * 60, endMinute: 16 * 60, workType: "warehouse" as const, slots: 2, instructions: "Unload the afternoon delivery and stack pallets in the cooler." },
+    { date: openDates[2], startMinute: 9 * 60, endMinute: 12 * 60, workType: "front_desk" as const, slots: 1, instructions: "Greet visitors and check in food donations." },
+  ]).returning();
+  // Someone who accepted, someone still waiting, and someone who declined (so the "pick someone else" alert shows).
+  const byName = (name: string) => [...volunteerRows, ...otherRows].find((v) => v.name === name)!;
+  await db.insert(schema.shiftAssignments).values([
+    { shiftId: shiftRows[0].id, volunteerId: byName("Hannah Brooks").id, status: "accepted" as const, respondedAt: new Date(now) },
+    { shiftId: shiftRows[0].id, volunteerId: byName("Omar Haddad").id, status: "invited" as const },
+    { shiftId: shiftRows[1].id, volunteerId: byName("Lucia Fernandez").id, status: "declined" as const, respondedAt: new Date(now) },
+  ]);
 
   const driverRows = await db.insert(schema.drivers).values(
     driverSeed.map(([name, foodHandlerCard, boxTruckQualified, availability], i) => ({

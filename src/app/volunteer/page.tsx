@@ -4,16 +4,20 @@ import { io } from "next/cache";
 import { db, schema } from "@/db";
 import { IdentityPicker } from "@/components/identity-picker";
 import { AddTimes, ActiveToggle, AvailabilityToggle, DetailsForm } from "./forms";
-import { DispatcherEditNote, TimesList } from "./sections";
+import { DeviceAlerts } from "@/components/device-alerts";
+import { volunteerExternalId } from "@/lib/onesignal";
+import { DispatcherEditNote, MyShifts, TimesList } from "./sections";
 
 export const metadata = { title: "Volunteer · Save the Noms" };
 
 async function VolunteerView({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await io();
-  const [params, volunteers, allTimes] = await Promise.all([
+  const [params, volunteers, allTimes, shifts, shiftRows] = await Promise.all([
     searchParams,
     db.select().from(schema.volunteers),
     db.select().from(schema.volunteerAvailability),
+    db.select().from(schema.shifts),
+    db.select().from(schema.shiftAssignments),
   ]);
   const raw = Array.isArray(params.volunteer) ? params.volunteer[0] : params.volunteer;
   // Active volunteers first, then people who deactivated, so they can still find their way back.
@@ -50,6 +54,16 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
           </p>
         )}
         <DispatcherEditNote volunteer={me} />
+        {me.active && (
+          <DeviceAlerts
+            externalId={volunteerExternalId(me.name)}
+            on={`This device gets an alert when the dispatcher picks ${me.name} for a shift.`}
+            off={`To get an alert when the dispatcher picks ${me.name} for a shift, tap the bell.`}
+          />
+        )}
+        <Link href="/volunteer/food-safety" className="block text-sm font-medium text-brand-strong underline">
+          Food safety rules
+        </Link>
       </div>
 
       {!me.active ? (
@@ -60,6 +74,8 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
         </section>
       ) : (
         <>
+          <MyShifts volunteerId={me.id} shifts={shifts} rows={shiftRows.filter((r) => r.volunteerId === me.id)} />
+
           <section className="card space-y-3 p-4">
             <h2 className="font-semibold text-ink">Right now</h2>
             {me.unavailable ? (

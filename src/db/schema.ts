@@ -16,6 +16,8 @@ export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
 // Kinds of work a volunteer can say they do. Placeholder list: the real categories need confirming with Feed Spokane.
 export const VOLUNTEER_SKILLS = ["driving", "sorting", "warehouse", "front_desk", "events"] as const;
 export type VolunteerSkill = (typeof VOLUNTEER_SKILLS)[number];
+// A volunteer's answer to a shift the dispatcher picked them for.
+export const SHIFT_RESPONSES = ["invited", "accepted", "declined"] as const;
 export const EDITORS = ["volunteer", "dispatcher"] as const;
 export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
 export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
@@ -68,6 +70,8 @@ export const volunteers = sqliteTable("volunteers", {
   unavailable: integer("unavailable", { mode: "boolean" }).notNull().default(false),
   skills: text("skills", { mode: "json" }).$type<VolunteerSkill[]>().notNull().default([]),
   // Set by the dispatcher only: a lead can train new volunteers on how to process food.
+  // When the volunteer ticked "I've read the food safety rules" on sign-up. Null for anyone who signed up before that existed.
+  foodSafetyAcceptedAt: integer("food_safety_accepted_at", { mode: "timestamp_ms" }),
   isLead: integer("is_lead", { mode: "boolean" }).notNull().default(false),
   // Who last changed this volunteer (their own page or the dispatcher), so a volunteer can see the dispatcher edited their record.
   lastEditedBy: text("last_edited_by", { enum: EDITORS }),
@@ -82,6 +86,36 @@ export const volunteerAvailability = sqliteTable("volunteer_availability", {
   weekday: integer("weekday").notNull(),
   startMinute: integer("start_minute").notNull(),
   endMinute: integer("end_minute").notNull(),
+});
+
+// When Feed Spokane is open, by weekday. Shifts can only be made inside these hours. Pacific wall-clock minutes.
+export const openHours = sqliteTable("open_hours", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  weekday: integer("weekday").notNull(),
+  startMinute: integer("start_minute").notNull(),
+  endMinute: integer("end_minute").notNull(),
+});
+
+// A block of volunteer work the dispatcher needs staffed. date is a Pacific calendar day, "2026-12-22".
+export const shifts = sqliteTable("shifts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  date: text("date").notNull(),
+  startMinute: integer("start_minute").notNull(),
+  endMinute: integer("end_minute").notNull(),
+  workType: text("work_type", { enum: VOLUNTEER_SKILLS }).notNull(),
+  slots: integer("slots").notNull().default(1), // how many people are needed
+  instructions: text("instructions"), // what the dispatcher wants done, shown to the volunteer
+  createdAt: createdAt(),
+});
+
+// Who the dispatcher picked for a shift and how they answered. Only the dispatcher creates these.
+export const shiftAssignments = sqliteTable("shift_assignments", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  shiftId: integer("shift_id").notNull().references(() => shifts.id),
+  volunteerId: integer("volunteer_id").notNull().references(() => volunteers.id),
+  status: text("status", { enum: SHIFT_RESPONSES }).notNull().default("invited"),
+  invitedAt: createdAt(),
+  respondedAt: integer("responded_at", { mode: "timestamp_ms" }),
 });
 
 export const drivers = sqliteTable("drivers", {

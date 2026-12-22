@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { VOLUNTEER_SKILLS, WEEKDAYS } from "@/db/schema";
 import { SKILL_LABEL } from "@/lib/volunteers";
@@ -101,7 +102,7 @@ export function AddTimes({ volunteerId, by }: { volunteerId: number; by: By }) {
   );
 }
 
-type Initial = { name: string; phone: string; email: string; skills: string[] };
+type Initial = { name: string; phone: string; email: string; skills: string[]; foodSafety?: boolean };
 
 /** Sign-up (no volunteerId) and edit (with one) share the same fields. After an error the typed values come back. */
 export function DetailsForm({ volunteerId, by, initial, submitLabel }: { volunteerId?: number; by: By; initial: Initial; submitLabel: string }) {
@@ -137,6 +138,18 @@ export function DetailsForm({ volunteerId, by, initial, submitLabel }: { volunte
           ))}
         </div>
       </fieldset>
+      {!volunteerId && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="foodSafety" required defaultChecked={values.foodSafety} className="mt-0.5" />
+          <span>
+            I have read the{" "}
+            <Link href="/volunteer/food-safety" target="_blank" className="font-medium text-brand-strong underline">
+              food safety rules
+            </Link>{" "}
+            and will follow them.
+          </span>
+        </label>
+      )}
       <ErrorNote message={state.error} />
       {state.ok && <p role="status" className="text-sm font-medium text-brand-strong">Saved.</p>}
       <button type="submit" disabled={pending} className="btn btn-primary">
