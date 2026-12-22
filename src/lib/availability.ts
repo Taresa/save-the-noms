@@ -69,7 +69,7 @@ export function checkAvailability(window: { start: number; end: number }, a: Ava
 }
 
 /** The sentence the dispatcher sees, or null when there is nothing to warn about. */
-export function availabilityWarning(name: string, check: AvailabilityCheck): string | null {
+export function availabilityWarning(name: string, check: AvailabilityCheck, what = "pickup window"): string | null {
   switch (check.kind) {
     case "ok":
       return null;
@@ -80,9 +80,9 @@ export function availabilityWarning(name: string, check: AvailabilityCheck): str
     case "no-times":
       return `${name} hasn't entered when they're available, so their availability can't be checked.`;
     case "outside":
-      return `${name} isn't available during this pickup window.`;
+      return `${name} isn't available during this ${what}.`;
     case "partial":
-      return `${name} is only available for part of this pickup window (${check.covered}).`;
+      return `${name} is only available for part of this ${what} (${check.covered}).`;
   }
 }
 

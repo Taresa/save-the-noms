@@ -10,3 +10,11 @@ export const SITE_ORIGIN = "https://save-the-noms.vercel.app";
 export function providerExternalId(name: string): string {
   return `provider-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }
+
+/** External ID for a volunteer's device. Same idea as providerExternalId: a targeting label built from the name. */
+export function volunteerExternalId(name: string): string {
+  return `volunteer-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
+/** External ID for the dispatcher's device, which gets told when a volunteer declines a shift. */
+export const DISPATCHER_EXTERNAL_ID = "dispatcher";

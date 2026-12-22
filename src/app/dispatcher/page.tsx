@@ -13,6 +13,9 @@ export default function DispatcherPage({ searchParams }: PageProps<"/dispatcher"
           <p className="text-sm text-muted">Every donation in one place, ordered by how long the food stays safe.</p>
         </div>
         <div className="flex flex-wrap gap-4">
+          <Link href="/dispatcher/shifts" className="text-sm font-medium text-brand-strong underline">
+            Shifts
+          </Link>
           <Link href="/dispatcher/volunteers" className="text-sm font-medium text-brand-strong underline">
             Volunteers
           </Link>
