@@ -105,3 +105,35 @@ export function hoursCsv(report: HoursReport): string {
   lines.push(["Total", "", "", "", t.shifts, hoursOf(t.shiftMinutes), hoursOf(t.extraMinutes), hoursOf(t.totalMinutes), t.noShows, report.period.from, report.period.to].map(cell).join(","));
   return [header.join(","), ...lines].join("\r\n") + "\r\n";
 }
+
+export type VolunteerStats = {
+  /** The most recent shift they were marked as showing up for. */
+  last: { date: string; minutes: number } | null;
+  monthMinutes: number;
+  yearMinutes: number;
+  allMinutes: number;
+};
+
+/**
+ * What the dispatcher wants to know before picking someone: when they last worked a shift and how long it was, and
+ * their hours this month, this year and ever. Counts attended shifts plus self-reported hours, like the report.
+ * Month and year are the Pacific calendar month and year of `today`.
+ */
+export function volunteerStats(volunteerId: number, shifts: Shift[], rows: ShiftRow[], extras: Extra[], today: string): VolunteerStats {
+  const shiftById = new Map(shifts.map((s) => [s.id, s]));
+  const worked = rows
+    .filter((r) => r.volunteerId === volunteerId && r.status === "accepted" && r.attendance === "showed")
+    .flatMap((r) => {
+      const s = shiftById.get(r.shiftId);
+      return s ? [{ date: s.date, startMinute: s.startMinute, minutes: s.endMinute - s.startMinute }] : [];
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.startMinute - a.startMinute);
+  const entries = [...worked, ...extras.filter((e) => e.volunteerId === volunteerId).map((e) => ({ date: e.date, minutes: e.minutes }))];
+  const sumWhere = (prefix: string) => entries.filter((e) => e.date.startsWith(prefix)).reduce((n, e) => n + e.minutes, 0);
+  return {
+    last: worked[0] ? { date: worked[0].date, minutes: worked[0].minutes } : null,
+    monthMinutes: sumWhere(today.slice(0, 7)),
+    yearMinutes: sumWhere(today.slice(0, 4)),
+    allMinutes: entries.reduce((n, e) => n + e.minutes, 0),
+  };
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { enableDriving, setDriverQualification, setLead } from "./actions";
+import { enableDriving, remindAvailability, setDriverQualification, setLead } from "./actions";
 
 function ErrorNote({ message }: { message?: string }) {
   if (!message) return null;
@@ -53,6 +53,24 @@ export function QualificationToggle({ volunteerId, field, value, label }: { volu
         {pending ? "Saving…" : value ? "Mark no" : "Mark yes"}
       </button>
       {state.error && <span className="text-red-800">{state.error}</span>}
+    </form>
+  );
+}
+
+export function RemindButton({ volunteerId }: { volunteerId: number }) {
+  const [state, action, pending] = useActionState(remindAvailability, {});
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="volunteerId" value={volunteerId} />
+      <ErrorNote message={state.error} />
+      {state.ok && (
+        <p role="status" className="text-sm font-medium text-brand-strong">
+          Reminder sent. It reaches them only if they turned on alerts on their volunteer page.
+        </p>
+      )}
+      <button type="submit" disabled={pending} className="btn btn-outline">
+        {pending ? "Sending…" : "Send a reminder"}
+      </button>
     </form>
   );
 }

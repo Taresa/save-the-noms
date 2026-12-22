@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { notifyNoAvailability } from "@/lib/shift-notify";
 import { db, schema } from "@/db";
 import type { ActionState } from "../actions";
 
@@ -61,5 +62,18 @@ export async function setDriverQualification(_prev: ActionState, formData: FormD
   if (result.rowsAffected === 0) return { error: "This volunteer isn't a driver yet." };
   await db.update(schema.volunteers).set(stamp()).where(eq(schema.volunteers.id, volunteerId));
   refresh();
+  return { ok: true };
+}
+
+/** Sends a volunteer with no times listed a reminder to add them. It reaches them only if they turned on alerts on their page. */
+export async function remindAvailability(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ volunteerId: id }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid request." };
+  const [volunteer] = await db.select().from(schema.volunteers).where(eq(schema.volunteers.id, parsed.data.volunteerId));
+  if (!volunteer) return { error: "Volunteer not found." };
+  if (!volunteer.active) return { error: "They are deactivated, so no reminder was sent." };
+  const times = await db.select({ id: schema.volunteerAvailability.id }).from(schema.volunteerAvailability).where(eq(schema.volunteerAvailability.volunteerId, volunteer.id)).limit(1);
+  if (times.length > 0) return { error: "They have already listed times." };
+  await notifyNoAvailability(volunteer.id);
   return { ok: true };
 }
