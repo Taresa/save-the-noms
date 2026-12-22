@@ -62,3 +62,24 @@ export async function notifyDispatcherDeclined(assignmentId: number): Promise<vo
     "/dispatcher/shifts",
   );
 }
+
+/**
+ * Reminds an active volunteer who has listed no weekly times to add some. Re-checks first, so a reminder triggered by
+ * an old event never reaches someone who has since added times. The text is fixed, so nothing typed ends up in it.
+ */
+export async function notifyNoAvailability(volunteerId: number): Promise<void> {
+  try {
+    const [volunteer] = await db.select().from(schema.volunteers).where(eq(schema.volunteers.id, volunteerId));
+    if (!volunteer || !volunteer.active) return;
+    const times = await db.select({ id: schema.volunteerAvailability.id }).from(schema.volunteerAvailability).where(eq(schema.volunteerAvailability.volunteerId, volunteerId)).limit(1);
+    if (times.length > 0) return;
+    await push(
+      volunteerExternalId(volunteer.name),
+      "Add when you're available",
+      "The dispatcher can't plan shifts around you until you add the days and hours you can help. Tap to add them.",
+      `/volunteer?volunteer=${volunteer.id}`,
+    );
+  } catch (error) {
+    console.warn("Availability reminder failed", error);
+  }
+}

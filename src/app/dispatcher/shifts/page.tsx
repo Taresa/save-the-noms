@@ -5,7 +5,7 @@ import { db, schema } from "@/db";
 import { DeviceAlerts } from "@/components/device-alerts";
 import { availabilityWarning, checkAvailability, formatMinuteOfDay, summarizeAvailability, type AvailabilityCheck } from "@/lib/availability";
 import { DISPATCHER_EXTERNAL_ID } from "@/lib/onesignal";
-import { addDays } from "@/lib/hours";
+import { addDays, hoursOf, volunteerStats, type VolunteerStats } from "@/lib/hours";
 import { formatShiftDate, formatShiftTime, shiftHasStarted, shiftIsOver, shiftWindow, todayPacific } from "@/lib/shifts";
 import { skillName } from "@/lib/volunteers";
 import { AddHoursForm, AssignButton, AttendanceButtons, CreateShiftForm, DeleteShiftButton, RemoveHoursButton, UnassignButton } from "./forms";
@@ -28,13 +28,32 @@ type Volunteer = typeof schema.volunteers.$inferSelect;
 const tel = (phone: string) => `tel:${phone.replace(/\D/g, "")}`;
 
 /** A volunteer's name that opens to their phone and email, so the dispatcher can reach them without leaving the schedule. */
-function WithContact({ v }: { v: Volunteer | undefined }) {
+function WithContact({ v, stats }: { v: Volunteer | undefined; stats?: VolunteerStats }) {
   if (!v) return <span className="font-medium text-ink">Unknown</span>;
   return (
-    <details className="inline-block align-top">
+    <details className="group relative inline-block align-top">
       <summary className="cursor-pointer list-none font-medium text-ink underline decoration-dotted underline-offset-2 [&::-webkit-details-marker]:hidden" title="Show phone and email">
         {v.name}
       </summary>
+      {stats && (
+        // Shown on hover or keyboard focus, and hidden once the contact details are open.
+        <span role="tooltip" className="pointer-events-none absolute top-full left-0 z-10 mt-1 hidden w-64 rounded-md border border-line bg-surface p-2 text-xs font-normal text-ink-soft shadow-lg group-hover:block group-focus-within:block group-open:hidden">
+          <span className="block">
+            <strong className="text-ink">Last shift:</strong>{" "}
+            {stats.last ? `${formatShiftDate(stats.last.date)}, ${hoursOf(stats.last.minutes)} h` : "none worked yet"}
+          </span>
+          <span className="block">
+            <strong className="text-ink">Hours this month:</strong> {hoursOf(stats.monthMinutes)}
+          </span>
+          <span className="block">
+            <strong className="text-ink">This year:</strong> {hoursOf(stats.yearMinutes)}
+          </span>
+          <span className="block">
+            <strong className="text-ink">All time:</strong> {hoursOf(stats.allMinutes)}
+          </span>
+          <span className="mt-1 block text-muted">Shifts marked as showed up, plus self-reported hours.</span>
+        </span>
+      )}
       <span className="mt-1 block rounded-md border border-line bg-sunken px-2 py-1 text-sm font-normal text-ink-soft">
         <a href={tel(v.phone)} className="font-medium text-brand-strong underline">
           {v.phone}
@@ -56,13 +75,14 @@ const staffed = (rows: ShiftAssignment[]) => rows.filter((r) => r.status !== "de
 
 async function ShiftsView({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await io();
-  const [params, shifts, assignments, volunteers, allTimes, openHours] = await Promise.all([
+  const [params, shifts, assignments, volunteers, allTimes, openHours, extras] = await Promise.all([
     searchParams,
     db.select().from(schema.shifts),
     db.select().from(schema.shiftAssignments),
     db.select().from(schema.volunteers),
     db.select().from(schema.volunteerAvailability),
     db.select().from(schema.openHours),
+    db.select().from(schema.volunteerHours),
   ]);
   // eslint-disable-next-line react-hooks/purity -- request-time read after `await io()`
   const now = Date.now();
@@ -79,6 +99,7 @@ async function ShiftsView({ searchParams }: { searchParams: Promise<Record<strin
   const needsReplacement = upcoming.filter((s) => rowsOf(s.id).some((r) => r.status === "declined") && staffed(rowsOf(s.id)) < s.slots);
 
   const today = todayPacific(now);
+  const statsOf = (volunteerId: number) => volunteerStats(volunteerId, shifts, assignments, extras, today);
   // Shifts that have started in the last 30 days and have someone who accepted: the dispatcher records who showed up.
   const recent = shifts
     .filter((s) => shiftHasStarted(s, now) && s.date >= addDays(today, -30) && rowsOf(s.id).some((r) => r.status === "accepted"))
@@ -151,7 +172,7 @@ async function ShiftsView({ searchParams }: { searchParams: Promise<Record<strin
           )}
         </section>
 
-        {selected && <ShiftPanel shift={selected} rows={rowsOf(selected.id)} volunteers={volunteers} allTimes={allTimes} nameOf={nameOf} />}
+        {selected && <ShiftPanel shift={selected} rows={rowsOf(selected.id)} volunteers={volunteers} allTimes={allTimes} nameOf={nameOf} statsOf={statsOf} />}
       </div>
 
       {recent.length > 0 && (
@@ -181,7 +202,7 @@ async function ShiftsView({ searchParams }: { searchParams: Promise<Record<strin
                     .filter((r) => r.status === "accepted")
                     .map((r) => (
                       <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <WithContact v={volunteers.find((x) => x.id === r.volunteerId)} />
+                        <WithContact v={volunteers.find((x) => x.id === r.volunteerId)} stats={statsOf(r.volunteerId)} />
                         <AttendanceButtons assignmentId={r.id} attendance={r.attendance} name={nameOf(r.volunteerId)} />
                       </li>
                     ))}
@@ -241,12 +262,14 @@ function ShiftPanel({
   volunteers,
   allTimes,
   nameOf,
+  statsOf,
 }: {
   shift: Shift;
   rows: ShiftAssignment[];
   volunteers: (typeof schema.volunteers.$inferSelect)[];
   allTimes: (typeof schema.volunteerAvailability.$inferSelect)[];
   nameOf: (id: number) => string;
+  statsOf: (id: number) => VolunteerStats;
 }) {
   const window = shiftWindow(shift);
   // Someone who declined can be asked again, so only people currently on the shift are left out of the list.
@@ -281,7 +304,7 @@ function ShiftPanel({
             {rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="flex flex-wrap items-center gap-2">
-                  <WithContact v={volunteers.find((x) => x.id === r.volunteerId)} />
+                  <WithContact v={volunteers.find((x) => x.id === r.volunteerId)} stats={statsOf(r.volunteerId)} />
                   <Chip className={STATUS_STYLE[r.status].className}>{STATUS_STYLE[r.status].label}</Chip>
                 </span>
                 <UnassignButton assignmentId={r.id} name={nameOf(r.volunteerId)} />
@@ -311,7 +334,7 @@ function ShiftPanel({
                     <li key={v.id} className="flex items-start justify-between gap-3 py-2">
                       <div className="min-w-0 space-y-0.5 text-sm">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <WithContact v={v} />
+                          <WithContact v={v} stats={statsOf(v.id)} />
                           {v.isLead && <Chip className="bg-brand-soft text-brand-strong">Lead</Chip>}
                           {matches ? <Chip className="bg-leaf/40 text-ink">Does {skillName(shift.workType).toLowerCase()}</Chip> : <Chip className="bg-sunken text-ink-soft">Doesn&apos;t list this work</Chip>}
                         </div>

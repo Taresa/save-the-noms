@@ -7,7 +7,7 @@ import { summarizeAvailability } from "@/lib/availability";
 import { skillName } from "@/lib/volunteers";
 import { ActiveToggle, AddTimes, AvailabilityToggle, DetailsForm } from "../../volunteer/forms";
 import { TimesList } from "../../volunteer/sections";
-import { EnableDriving, LeadToggle, QualificationToggle } from "./forms";
+import { EnableDriving, LeadToggle, QualificationToggle, RemindButton } from "./forms";
 
 export const metadata = { title: "Volunteers · Save the Noms" };
 
@@ -19,11 +19,12 @@ function Chip({ className, children }: { className: string; children: React.Reac
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>{children}</span>;
 }
 
-function StatusChips({ v, isDriver }: { v: Volunteer; isDriver: boolean }) {
+function StatusChips({ v, isDriver, noTimes }: { v: Volunteer; isDriver: boolean; noTimes?: boolean }) {
   return (
     <>
       {!v.active && <Chip className="bg-sunken text-ink-soft">Inactive</Chip>}
       {v.active && v.unavailable && <Chip className="bg-amber-100 text-amber-800">Not available</Chip>}
+      {v.active && noTimes && <Chip className="bg-amber-100 text-amber-800">No times listed</Chip>}
       {v.isLead && <Chip className="bg-brand-soft text-brand-strong">Lead</Chip>}
       {isDriver && <Chip className="bg-sky-100 text-sky-800">Driver</Chip>}
     </>
@@ -85,7 +86,7 @@ async function VolunteersView({ searchParams }: { searchParams: Promise<Record<s
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-medium text-ink">{v.name}</span>
                       <span className="flex flex-wrap gap-1">
-                        <StatusChips v={v} isDriver={!!driverOf(v.id)} />
+                        <StatusChips v={v} isDriver={!!driverOf(v.id)} noTimes={times.length === 0} />
                       </span>
                     </div>
                     <p className="mt-1 text-sm text-muted">{v.skills.length ? v.skills.map(skillName).join(" · ") : "No skills listed"}</p>
@@ -103,7 +104,7 @@ async function VolunteersView({ searchParams }: { searchParams: Promise<Record<s
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold text-ink">{selected.name}</h2>
                 <span className="flex flex-wrap gap-1">
-                  <StatusChips v={selected} isDriver={!!driver} />
+                  <StatusChips v={selected} isDriver={!!driver} noTimes={allTimes.every((w) => w.volunteerId !== selected.id)} />
                 </span>
               </div>
               <p className="text-sm text-ink-soft">
@@ -164,6 +165,12 @@ async function VolunteersView({ searchParams }: { searchParams: Promise<Record<s
 
             <section className="space-y-2">
               <h3 className="text-sm font-semibold text-ink">When they can help</h3>
+              {selected.active && allTimes.every((w) => w.volunteerId !== selected.id) && (
+                <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  <p>{selected.name} hasn&apos;t listed any times, so you can&apos;t tell when they&apos;re free. You can add times for them below, or remind them to.</p>
+                  <RemindButton volunteerId={selected.id} />
+                </div>
+              )}
               <TimesList volunteer={selected} times={allTimes.filter((w) => w.volunteerId === selected.id)} by="dispatcher" />
               <AddTimes volunteerId={selected.id} by="dispatcher" />
             </section>

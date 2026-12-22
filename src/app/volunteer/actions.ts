@@ -3,8 +3,10 @@
 import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { notifyNoAvailability } from "@/lib/shift-notify";
 import { detailsSchema, parseSkills } from "@/lib/volunteers";
 import type { ActionState } from "../dispatcher/actions";
 
@@ -57,6 +59,8 @@ export async function removeAvailability(_prev: ActionState, formData: FormData)
     .delete(schema.volunteerAvailability)
     .where(and(eq(schema.volunteerAvailability.id, parsed.data.windowId), eq(schema.volunteerAvailability.volunteerId, parsed.data.volunteerId)));
   await db.update(schema.volunteers).set(stamp(parsed.data.by)).where(eq(schema.volunteers.id, parsed.data.volunteerId));
+  // Removing the last time leaves nothing for the dispatcher to plan around, so remind them (the reminder re-checks).
+  after(() => notifyNoAvailability(parsed.data.volunteerId));
   refresh();
   return { ok: true };
 }
@@ -119,6 +123,8 @@ export async function signUp(_prev: DetailsState, formData: FormData): Promise<D
     .insert(schema.volunteers)
     .values({ ...read.details, skills: read.skills, foodSafetyAcceptedAt: new Date(), ...stamp("volunteer") })
     .returning({ id: schema.volunteers.id });
+  // A new volunteer has no times yet. This only reaches a device already labeled with their name.
+  after(() => notifyNoAvailability(created.id));
   redirect(`/volunteer?volunteer=${created.id}`);
 }
 

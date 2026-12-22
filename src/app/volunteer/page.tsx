@@ -79,6 +79,13 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
         </section>
       ) : (
         <>
+          {times.length === 0 && (
+            <section role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <h2 className="font-semibold">Add when you&apos;re available</h2>
+              <p className="mt-1">You haven&apos;t listed any days or hours yet. The dispatcher can&apos;t plan shifts or pickups around you until you do. Use &ldquo;Add times&rdquo; below.</p>
+            </section>
+          )}
+
           <MyShifts volunteerId={me.id} shifts={shifts} rows={shiftRows.filter((r) => r.volunteerId === me.id)} />
 
           <MyHours me={me} shifts={shifts} rows={shiftRows} extras={extras} from={one(params.from)} to={one(params.to)} nowMs={now} />
