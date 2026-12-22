@@ -12,6 +12,7 @@ export const REQUEST_STATUSES = ["waiting", "accepted", "declined", "countered"]
 // A provider that can't take a load at the expected time can offer a later arrival, this many minutes after it.
 export const COUNTER_DELAYS_MIN = [30, 60, 120, 240] as const;
 export const DECLINE_REASONS = ["No space", "Closed at that time", "Wrong kind of food", "Other"] as const;
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
 export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
 
@@ -50,6 +51,29 @@ export const foodProviders = sqliteTable("food_providers", {
   createdAt: createdAt(),
 });
 
+// A person who gives their time. Drivers are volunteers too: a driver row points at its volunteer (volunteer_id), so
+// availability is entered once. Times are Pacific wall-clock, like the rest of the app.
+export const volunteers = sqliteTable("volunteers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull(),
+  // False once the volunteer (or the dispatcher) has deactivated them. The row stays so their history does.
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  // "Not available right now", whatever the weekly times below say.
+  unavailable: integer("unavailable", { mode: "boolean" }).notNull().default(false),
+  createdAt: createdAt(),
+});
+
+// Weekly recurring times a volunteer says they can help. weekday is 0 (Sunday) to 6; minutes count from midnight.
+export const volunteerAvailability = sqliteTable("volunteer_availability", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  volunteerId: integer("volunteer_id").notNull().references(() => volunteers.id),
+  weekday: integer("weekday").notNull(),
+  startMinute: integer("start_minute").notNull(),
+  endMinute: integer("end_minute").notNull(),
+});
+
 export const drivers = sqliteTable("drivers", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
@@ -57,7 +81,9 @@ export const drivers = sqliteTable("drivers", {
   email: text("email").notNull(),
   foodHandlerCard: integer("food_handler_card", { mode: "boolean" }).notNull().default(false),
   boxTruckQualified: integer("box_truck_qualified", { mode: "boolean" }).notNull().default(false),
+  // Older free-text note ("Weekday mornings"). The structured times in volunteer_availability are what the app checks.
   availability: text("availability"),
+  volunteerId: integer("volunteer_id").references(() => volunteers.id),
   createdAt: createdAt(),
 });
 

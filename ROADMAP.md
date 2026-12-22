@@ -50,7 +50,8 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 |---|---|---|
 | Admin sends a **"help needed" broadcast** to qualified drivers | Replaces calling and texting people one by one | idea |
 | Drivers **respond in-app** and check in with the time they can start | Faster fill, with a clear record of who is coming | idea |
-| **Qualification tracking** (food handler card, vehicle type, availability) so only eligible drivers are notified | Food safety and compliance | idea |
+| **Qualification tracking** (food handler card, vehicle type, availability) so only eligible drivers are notified | Food safety and compliance | partly done (2026-12-22): volunteers enter weekly available times and can mark themselves not available, and the dispatcher gets a warning when a driver isn't available for a pickup window. Notifying only eligible drivers is not built |
+| **Volunteer management**: sign-up, skills, a lead flag the dispatcher sets, deactivation, open hours and shifts the dispatcher staffs, shift alerts through OneSignal with accept and decline, attendance, and hours reports with print and CSV export | Covers the volunteer side of running the organization, and feeds the "volunteer hours" figure in the annual report | in progress, four PRs: (1) availability and the driver warning, built 2026-12-22; (2) sign-up, skills, deactivate, lead, dispatcher edits; (3) open hours, shifts, assignment, alerts, accept or decline, food safety rules; (4) attendance and hours reports |
 
 ## Food provider requests
 | Idea | Why it matters | Status |

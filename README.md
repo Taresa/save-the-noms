@@ -17,8 +17,9 @@ Food rescue coordination is manual. Donors, drivers and recipient organizations 
 One pipeline, **Posted → Claimed → Picked up → Delivered**, with a screen for each person who touches it. There is no login; a role switcher stands in for one.
 
 - **Donor:** post surplus food in plain words or a form.
-- **Dispatcher:** an urgency-sorted board, with claim and assign checks done in code (food handler card, box-truck qualification, vehicle capacity, cold storage), destinations, and one-click status changes.
+- **Dispatcher:** an urgency-sorted board, with claim and assign checks done in code (food handler card, box-truck qualification, vehicle capacity, cold storage, driver availability), destinations, and one-click status changes.
 - **Driver:** a mobile-first view of assigned pickups.
+- **Volunteer:** set the days and hours you can help and pause or resume at any time. Drivers are volunteers, so when the dispatcher picks a driver whose times don't cover the pickup window, an amber warning says so (the dispatcher can still assign).
 - **Food provider:** accept or decline a load, or offer a later time, then confirm it arrived. A decline can automatically ask the next best destination.
 - **Metrics:** pounds rescued and related figures for a chosen period, exportable as CSV or JSON.
 

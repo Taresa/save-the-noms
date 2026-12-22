@@ -1,4 +1,5 @@
 import { db, schema } from "@/db";
+import type { Availability } from "@/lib/availability";
 import type { Booking } from "@/lib/rules";
 
 type Donor = typeof schema.donors.$inferSelect;
@@ -26,7 +27,7 @@ export type DonationView = DonationRow & {
 export type Board = {
   donations: DonationView[];
   donors: Donor[];
-  drivers: (Driver & { activePickups: number; bookings: Booking[] })[];
+  drivers: (Driver & { activePickups: number; bookings: Booking[]; schedule: Availability | null })[];
   vehicles: (Vehicle & { activePickups: number; bookings: Booking[] })[];
   providers: Provider[];
 };
@@ -47,7 +48,7 @@ export function canStore(cap: { refrigerated?: boolean; freezer?: boolean; hasRe
 }
 
 export async function loadBoard(): Promise<Board> {
-  const [donations, items, donors, assignments, drivers, vehicles, providers, requests] = await Promise.all([
+  const [donations, items, donors, assignments, drivers, vehicles, providers, requests, volunteers, availabilityRows] = await Promise.all([
     db.select().from(schema.donations),
     db.select().from(schema.donationItems),
     db.select().from(schema.donors),
@@ -56,7 +57,10 @@ export async function loadBoard(): Promise<Board> {
     db.select().from(schema.vehicles),
     db.select().from(schema.foodProviders),
     db.select().from(schema.destinationRequests),
+    db.select().from(schema.volunteers),
+    db.select().from(schema.volunteerAvailability),
   ]);
+  const volunteerById = new Map(volunteers.map((v) => [v.id, v]));
 
   const donorById = new Map(donors.map((d) => [d.id, d]));
   const driverById = new Map(drivers.map((d) => [d.id, d]));
@@ -109,10 +113,17 @@ export async function loadBoard(): Promise<Board> {
         return v ? [{ donationId: v.id, donorName: v.donor.name, start: v.pickupStart.getTime(), end: v.pickupEnd.getTime() }] : [];
       });
 
+  // A driver with no volunteer record has nothing to check, so no warning is shown for them.
+  const availabilityFor = (volunteerId: number | null): Availability | null => {
+    const v = volunteerId ? volunteerById.get(volunteerId) : undefined;
+    if (!v) return null;
+    return { active: v.active, unavailable: v.unavailable, windows: availabilityRows.filter((w) => w.volunteerId === v.id) };
+  };
+
   return {
     donations: views,
     donors,
-    drivers: drivers.map((d) => ({ ...d, activePickups: active.filter((a) => a.driverId === d.id).length, bookings: bookingsFor((a) => a.driverId === d.id) })),
+    drivers: drivers.map((d) => ({ ...d, schedule: availabilityFor(d.volunteerId), activePickups: active.filter((a) => a.driverId === d.id).length, bookings: bookingsFor((a) => a.driverId === d.id) })),
     vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length, bookings: bookingsFor((a) => a.vehicleId === v.id) })),
     // The warehouse is listed first because it is the usual fallback destination.
     providers: [...providers].sort((a, b) => Number(b.type === "warehouse") - Number(a.type === "warehouse")),

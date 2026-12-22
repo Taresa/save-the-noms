@@ -57,3 +57,8 @@ export function pickupDefaults(nowMs: number, windowMin = 180, readyInMin = 0): 
   const e = pacificParts(start + windowMin * 60_000);
   return { date: s.date, from: s.time, to: e.date === s.date ? e.time : "23:59" };
 }
+
+/** Whole minutes since 1970-01-01 00:00 on the Pacific wall clock. Day number is this divided by 1440, and 0 was a Thursday. */
+export function pacificWallMinutes(ms: number): number {
+  return Math.floor(wallAsUtc(ms) / 60_000);
+}
