@@ -13,6 +13,10 @@ export const REQUEST_STATUSES = ["waiting", "accepted", "declined", "countered"]
 export const COUNTER_DELAYS_MIN = [30, 60, 120, 240] as const;
 export const DECLINE_REASONS = ["No space", "Closed at that time", "Wrong kind of food", "Other"] as const;
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+// Kinds of work a volunteer can say they do. Placeholder list: the real categories need confirming with Feed Spokane.
+export const VOLUNTEER_SKILLS = ["driving", "sorting", "warehouse", "front_desk", "events"] as const;
+export type VolunteerSkill = (typeof VOLUNTEER_SKILLS)[number];
+export const EDITORS = ["volunteer", "dispatcher"] as const;
 export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
 export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
 
@@ -62,6 +66,12 @@ export const volunteers = sqliteTable("volunteers", {
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   // "Not available right now", whatever the weekly times below say.
   unavailable: integer("unavailable", { mode: "boolean" }).notNull().default(false),
+  skills: text("skills", { mode: "json" }).$type<VolunteerSkill[]>().notNull().default([]),
+  // Set by the dispatcher only: a lead can train new volunteers on how to process food.
+  isLead: integer("is_lead", { mode: "boolean" }).notNull().default(false),
+  // Who last changed this volunteer (their own page or the dispatcher), so a volunteer can see the dispatcher edited their record.
+  lastEditedBy: text("last_edited_by", { enum: EDITORS }),
+  lastEditedAt: integer("last_edited_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
 });
 

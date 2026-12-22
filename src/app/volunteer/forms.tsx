@@ -1,13 +1,17 @@
 "use client";
 
 import { useActionState } from "react";
-import { WEEKDAYS } from "@/db/schema";
-import { addAvailability, removeAvailability, setUnavailable } from "./actions";
+import { VOLUNTEER_SKILLS, WEEKDAYS } from "@/db/schema";
+import { SKILL_LABEL } from "@/lib/volunteers";
+import { addAvailability, removeAvailability, setActive, setUnavailable, signUp, updateDetails, type DetailsState } from "./actions";
+
+/** Who is making the change. Recorded so a volunteer can see when the dispatcher edited their record. */
+export type By = "volunteer" | "dispatcher";
 
 // Monday first, since that's how most people read a week.
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
-function Error({ message }: { message?: string }) {
+function ErrorNote({ message }: { message?: string }) {
   if (!message) return null;
   return (
     <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -16,26 +20,44 @@ function Error({ message }: { message?: string }) {
   );
 }
 
-export function AvailabilityToggle({ volunteerId, unavailable }: { volunteerId: number; unavailable: boolean }) {
+export function AvailabilityToggle({ volunteerId, unavailable, by }: { volunteerId: number; unavailable: boolean; by: By }) {
   const [state, action, pending] = useActionState(setUnavailable, {});
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="volunteerId" value={volunteerId} />
+      <input type="hidden" name="by" value={by} />
       <input type="hidden" name="unavailable" value={String(!unavailable)} />
-      <Error message={state.error} />
+      <ErrorNote message={state.error} />
       <button type="submit" disabled={pending} className={unavailable ? "btn btn-primary" : "btn btn-outline"}>
-        {pending ? "Saving…" : unavailable ? "I'm available again" : "Mark me not available"}
+        {pending ? "Saving…" : unavailable ? (by === "dispatcher" ? "Mark available again" : "I'm available again") : by === "dispatcher" ? "Mark not available" : "Mark me not available"}
       </button>
     </form>
   );
 }
 
-export function RemoveTime({ volunteerId, windowId, label }: { volunteerId: number; windowId: number; label: string }) {
+export function ActiveToggle({ volunteerId, active, by }: { volunteerId: number; active: boolean; by: By }) {
+  const [state, action, pending] = useActionState(setActive, {});
+  const self = by === "volunteer";
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="volunteerId" value={volunteerId} />
+      <input type="hidden" name="by" value={by} />
+      <input type="hidden" name="active" value={String(!active)} />
+      <ErrorNote message={state.error} />
+      <button type="submit" disabled={pending} className={active ? "btn btn-outline" : "btn btn-primary"}>
+        {pending ? "Saving…" : active ? (self ? "Deactivate my volunteer status" : "Deactivate this volunteer") : self ? "Reactivate my volunteer status" : "Reactivate this volunteer"}
+      </button>
+    </form>
+  );
+}
+
+export function RemoveTime({ volunteerId, windowId, label, by }: { volunteerId: number; windowId: number; label: string; by: By }) {
   const [state, action, pending] = useActionState(removeAvailability, {});
   return (
     <form action={action} className="inline">
       <input type="hidden" name="volunteerId" value={volunteerId} />
       <input type="hidden" name="windowId" value={windowId} />
+      <input type="hidden" name="by" value={by} />
       <button type="submit" disabled={pending} aria-label={`Remove ${label}`} className="text-sm font-medium text-muted underline hover:text-ink">
         {pending ? "Removing…" : "Remove"}
       </button>
@@ -44,11 +66,12 @@ export function RemoveTime({ volunteerId, windowId, label }: { volunteerId: numb
   );
 }
 
-export function AddTimes({ volunteerId }: { volunteerId: number }) {
+export function AddTimes({ volunteerId, by }: { volunteerId: number; by: By }) {
   const [state, action, pending] = useActionState(addAvailability, {});
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="volunteerId" value={volunteerId} />
+      <input type="hidden" name="by" value={by} />
       <fieldset>
         <legend className="mb-1 text-sm font-medium text-ink-soft">Days</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -70,9 +93,54 @@ export function AddTimes({ volunteerId }: { volunteerId: number }) {
           <input type="time" name="to" required defaultValue="12:00" className="field w-auto" />
         </label>
       </div>
-      <Error message={state.error} />
+      <ErrorNote message={state.error} />
       <button type="submit" disabled={pending} className="btn btn-primary">
         {pending ? "Adding…" : "Add these times"}
+      </button>
+    </form>
+  );
+}
+
+type Initial = { name: string; phone: string; email: string; skills: string[] };
+
+/** Sign-up (no volunteerId) and edit (with one) share the same fields. After an error the typed values come back. */
+export function DetailsForm({ volunteerId, by, initial, submitLabel }: { volunteerId?: number; by: By; initial: Initial; submitLabel: string }) {
+  const [state, action, pending] = useActionState<DetailsState, FormData>(volunteerId ? updateDetails : signUp, {});
+  const values = state.values ?? initial;
+  return (
+    // Remounting on the returned values makes React's form reset land on what the person typed, not the blank form.
+    <form key={JSON.stringify(values)} action={action} className="space-y-3">
+      {volunteerId && <input type="hidden" name="volunteerId" value={volunteerId} />}
+      <input type="hidden" name="by" value={by} />
+      <label className="block text-sm">
+        <span className="mb-1 block font-medium text-ink-soft">Name</span>
+        <input name="name" required maxLength={80} defaultValue={values.name} autoComplete="off" className="field" />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium text-ink-soft">Phone</span>
+          <input name="phone" type="tel" required maxLength={30} defaultValue={values.phone} autoComplete="off" className="field" />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium text-ink-soft">Email</span>
+          <input name="email" type="email" required maxLength={120} defaultValue={values.email} autoComplete="off" className="field" />
+        </label>
+      </div>
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-ink-soft">What kind of work can you do?</legend>
+        <div className="space-y-1">
+          {VOLUNTEER_SKILLS.map((s) => (
+            <label key={s} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="skill" value={s} defaultChecked={values.skills.includes(s)} />
+              {SKILL_LABEL[s]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <ErrorNote message={state.error} />
+      {state.ok && <p role="status" className="text-sm font-medium text-brand-strong">Saved.</p>}
+      <button type="submit" disabled={pending} className="btn btn-primary">
+        {pending ? "Saving…" : submitLabel}
       </button>
     </form>
   );

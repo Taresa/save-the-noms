@@ -19,7 +19,7 @@ One pipeline, **Posted → Claimed → Picked up → Delivered**, with a screen 
 - **Donor:** post surplus food in plain words or a form.
 - **Dispatcher:** an urgency-sorted board, with claim and assign checks done in code (food handler card, box-truck qualification, vehicle capacity, cold storage, driver availability), destinations, and one-click status changes.
 - **Driver:** a mobile-first view of assigned pickups.
-- **Volunteer:** set the days and hours you can help and pause or resume at any time. Drivers are volunteers, so when the dispatcher picks a driver whose times don't cover the pickup window, an amber warning says so (the dispatcher can still assign).
+- **Volunteer:** sign up with your skills, set the days and hours you can help, pause or resume, and deactivate or come back. The dispatcher has a volunteers page to see everyone, edit a volunteer's details and times when they reach out (marked as made by the dispatcher), mark leads (people who can train new volunteers), and add drivers with their food handler card and box truck status. Drivers are volunteers, so when the dispatcher picks a driver whose times don't cover the pickup window, an amber warning says so (the dispatcher can still assign).
 - **Food provider:** accept or decline a load, or offer a later time, then confirm it arrived. A decline can automatically ask the next best destination.
 - **Metrics:** pounds rescued and related figures for a chosen period, exportable as CSV or JSON.
 

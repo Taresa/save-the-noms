@@ -1,14 +1,12 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { db, schema } from "@/db";
 import { IdentityPicker } from "@/components/identity-picker";
-import { formatMinuteOfDay } from "@/lib/availability";
-import { AddTimes, AvailabilityToggle, RemoveTime } from "./forms";
+import { AddTimes, ActiveToggle, AvailabilityToggle, DetailsForm } from "./forms";
+import { DispatcherEditNote, TimesList } from "./sections";
 
 export const metadata = { title: "Volunteer · Save the Noms" };
-
-// Monday first, to match the form.
-const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 async function VolunteerView({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await io();
@@ -18,11 +16,16 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
     db.select().from(schema.volunteerAvailability),
   ]);
   const raw = Array.isArray(params.volunteer) ? params.volunteer[0] : params.volunteer;
-  const people = volunteers.filter((v) => v.active).sort((a, b) => a.name.localeCompare(b.name));
+  // Active volunteers first, then people who deactivated, so they can still find their way back.
+  const people = [...volunteers].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
   const me = people.find((v) => v.id === Number(raw)) ?? people[0];
 
   if (!me) {
-    return <p className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">No volunteers yet.</p>;
+    return (
+      <p className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">
+        No volunteers yet. <Link href="/volunteer/signup" className="font-medium text-brand-strong underline">Sign up</Link> to be the first.
+      </p>
+    );
   }
 
   const times = allTimes.filter((w) => w.volunteerId === me.id);
@@ -30,53 +33,68 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div className="hero space-y-3 [--hero:var(--color-leaf)]">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Your volunteer times</h1>
-        <IdentityPicker label="You are" basePath="/volunteer" param="volunteer" current={me.id} options={people.map((v) => ({ id: v.id, name: v.name }))} />
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Your volunteer page</h1>
+        <IdentityPicker
+          label="You are"
+          basePath="/volunteer"
+          param="volunteer"
+          current={me.id}
+          options={people.map((v) => ({ id: v.id, name: v.active ? v.name : `${v.name} (inactive)` }))}
+        />
+        <Link href="/volunteer/signup" className="block text-sm font-medium text-brand-strong underline">
+          New here? Sign up to volunteer
+        </Link>
+        {me.isLead && (
+          <p className="rounded-md border border-brand-line bg-brand-soft px-3 py-2 text-sm text-brand-strong">
+            <strong>You&apos;re a volunteer lead.</strong> The dispatcher knows you can train new volunteers on how to process food.
+          </p>
+        )}
+        <DispatcherEditNote volunteer={me} />
       </div>
 
-      <section className="card space-y-3 p-4">
-        <h2 className="font-semibold text-ink">Right now</h2>
-        {me.unavailable ? (
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            You&apos;re marked <strong>not available</strong>. The dispatcher will see that before asking you to help. Your weekly times below are kept.
-          </p>
-        ) : (
-          <p className="text-sm text-ink-soft">You&apos;re marked available at the times below.</p>
-        )}
-        <AvailabilityToggle volunteerId={me.id} unavailable={me.unavailable} />
-      </section>
-
-      <section className="card space-y-3 p-4">
-        <h2 className="font-semibold text-ink">When you can help</h2>
-        <p className="text-sm text-muted">Every week, in Pacific time. The dispatcher sees this when choosing who to send.</p>
-        {times.length === 0 ? (
-          <p className="text-sm text-ink-soft">You haven&apos;t added any times yet.</p>
-        ) : (
-          <ul className="divide-y divide-line text-sm">
-            {DAY_ORDER.flatMap((d) =>
-              times
-                .filter((w) => w.weekday === d)
-                .sort((a, b) => a.startMinute - b.startMinute)
-                .map((w) => {
-                  const label = `${schema.WEEKDAYS[d]} ${formatMinuteOfDay(w.startMinute)} to ${formatMinuteOfDay(w.endMinute)}`;
-                  return (
-                    <li key={w.id} className="flex items-center justify-between gap-3 py-2">
-                      <span>
-                        <span className="font-medium text-ink">{schema.WEEKDAYS[d]}</span> {formatMinuteOfDay(w.startMinute)} to {formatMinuteOfDay(w.endMinute)}
-                      </span>
-                      <RemoveTime volunteerId={me.id} windowId={w.id} label={label} />
-                    </li>
-                  );
-                }),
+      {!me.active ? (
+        <section className="card space-y-3 p-4">
+          <h2 className="font-semibold text-ink">You&apos;re not an active volunteer</h2>
+          <p className="text-sm text-ink-soft">The dispatcher won&apos;t ask you to help. Your details and times are kept, so you can come back any time.</p>
+          <ActiveToggle volunteerId={me.id} active={me.active} by="volunteer" />
+        </section>
+      ) : (
+        <>
+          <section className="card space-y-3 p-4">
+            <h2 className="font-semibold text-ink">Right now</h2>
+            {me.unavailable ? (
+              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                You&apos;re marked <strong>not available</strong>. The dispatcher will see that before asking you to help. Your weekly times below are kept.
+              </p>
+            ) : (
+              <p className="text-sm text-ink-soft">You&apos;re marked available at the times below.</p>
             )}
-          </ul>
-        )}
-      </section>
+            <AvailabilityToggle volunteerId={me.id} unavailable={me.unavailable} by="volunteer" />
+          </section>
 
-      <section className="card space-y-3 p-4">
-        <h2 className="font-semibold text-ink">Add times</h2>
-        <AddTimes volunteerId={me.id} />
-      </section>
+          <section className="card space-y-3 p-4">
+            <h2 className="font-semibold text-ink">When you can help</h2>
+            <p className="text-sm text-muted">Every week, in Pacific time. The dispatcher sees this when choosing who to send.</p>
+            <TimesList volunteer={me} times={times} by="volunteer" />
+          </section>
+
+          <section className="card space-y-3 p-4">
+            <h2 className="font-semibold text-ink">Add times</h2>
+            <AddTimes volunteerId={me.id} by="volunteer" />
+          </section>
+
+          <section className="card space-y-3 p-4">
+            <h2 className="font-semibold text-ink">About you</h2>
+            <DetailsForm volunteerId={me.id} by="volunteer" initial={{ name: me.name, phone: me.phone, email: me.email, skills: me.skills }} submitLabel="Save my details" />
+          </section>
+
+          <section className="card space-y-3 p-4">
+            <h2 className="font-semibold text-ink">Need to step away?</h2>
+            <p className="text-sm text-muted">Deactivating takes you off the dispatcher&apos;s lists. Nothing is deleted, and you can reactivate any time.</p>
+            <ActiveToggle volunteerId={me.id} active={me.active} by="volunteer" />
+          </section>
+        </>
+      )}
     </div>
   );
 }

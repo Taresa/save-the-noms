@@ -9,7 +9,7 @@
     "lint": "eslint",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
-    "db:reset": "drizzle-kit push --force && tsx src/db/seed.ts",
+    "db:reset": "tsx src/db/drop-all.ts && drizzle-kit push --force && tsx src/db/seed.ts",
     "db:reset:live": "tsx src/db/reset-live.ts",
     "eval:intake": "tsx --env-file=.env.local src/eval/run-intake.ts",
     "eval:match": "tsx --env-file=.env.local src/eval/run-match.ts",

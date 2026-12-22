@@ -76,6 +76,26 @@ const driverTimes: [number, number, number][][] = [
   [0, 6].map((d) => [d, 8, 17]), // Beth: weekends
 ];
 
+// Skills for each driver above (same order), and the lead flag. Marcus can train new volunteers.
+const driverExtras: { skills: schema.VolunteerSkill[]; isLead?: boolean }[] = [
+  { skills: ["driving", "warehouse"], isLead: true },
+  { skills: ["driving", "sorting"] },
+  { skills: ["driving"] },
+  { skills: ["driving", "events"] },
+  { skills: ["driving", "warehouse"] },
+  { skills: ["driving"] },
+];
+
+// Volunteers who don't drive, as [name, skills, lead, active, not available, [weekday, from hour, to hour][]].
+const otherVolunteers: [string, schema.VolunteerSkill[], boolean, boolean, boolean, [number, number, number][]][] = [
+  ["Hannah Brooks", ["sorting", "front_desk"], false, true, false, [1, 2, 3, 4, 5].map((d) => [d, 9, 13] as [number, number, number])],
+  ["Omar Haddad", ["warehouse", "events"], false, true, false, [[6, 8, 14]]],
+  ["Lucia Fernandez", ["sorting", "front_desk"], false, true, false, [[2, 13, 17], [4, 13, 17]]],
+  ["Grace Nakamura", ["sorting", "warehouse"], true, true, false, [[3, 9, 15], [6, 9, 15]]],
+  ["Sam Whitfield", ["events"], false, true, true, [[0, 10, 16], [6, 10, 16]]],
+  ["Dennis Poole", ["warehouse"], false, false, false, [[1, 8, 12]]],
+];
+
 const vehicleSeed = [
   ["Van 1 (refrigerated)", "van", 2500, true, false],
   ["Van 2 (refrigerated)", "van", 2500, true, false],
@@ -174,10 +194,22 @@ async function main() {
       name,
       phone: phone(50 + i),
       email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.driver`),
+      skills: driverExtras[i].skills,
+      isLead: driverExtras[i].isLead ?? false,
     })),
   ).returning();
   await db.insert(schema.volunteerAvailability).values(
     driverTimes.flatMap((times, i) => times.map(([weekday, from, to]) => ({ volunteerId: volunteerRows[i].id, weekday, startMinute: from * 60, endMinute: to * 60 }))),
+  );
+  const otherRows = await db.insert(schema.volunteers).values(
+    otherVolunteers.map(([name, skills, isLead, active, unavailable], i) => ({
+      name, skills, isLead, active, unavailable,
+      phone: phone(60 + i),
+      email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.volunteer`),
+    })),
+  ).returning();
+  await db.insert(schema.volunteerAvailability).values(
+    otherVolunteers.flatMap(([, , , , , times], i) => times.map(([weekday, from, to]) => ({ volunteerId: otherRows[i].id, weekday, startMinute: from * 60, endMinute: to * 60 }))),
   );
 
   const driverRows = await db.insert(schema.drivers).values(
@@ -236,7 +268,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded ${donorRows.length} donors, ${providerRows.length} food providers, ${driverRows.length} drivers (also volunteers), ` +
+    `Seeded ${donorRows.length} donors, ${providerRows.length} food providers, ${driverRows.length} drivers and ${otherRows.length} other volunteers, ` +
       `${vehicleRows.length} vehicles, ${donationSeed.length} donations.`,
   );
 }
