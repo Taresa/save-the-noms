@@ -169,6 +169,7 @@ async function main() {
   await db.delete(schema.donations);
   await db.delete(schema.vehicles);
   await db.delete(schema.drivers);
+  await db.delete(schema.volunteerHours);
   await db.delete(schema.shiftAssignments);
   await db.delete(schema.shifts);
   await db.delete(schema.openHours);
@@ -238,6 +239,19 @@ async function main() {
     { shiftId: shiftRows[0].id, volunteerId: byName("Omar Haddad").id, status: "invited" as const },
     { shiftId: shiftRows[1].id, volunteerId: byName("Lucia Fernandez").id, status: "declined" as const, respondedAt: new Date(now) },
   ]);
+
+  // Two finished shifts and a self-reported entry so the hours report has numbers: one shift fully marked, one waiting to be marked.
+  const past = (days: number) => pacificParts(now - days * 24 * HOUR).date;
+  const pastShifts = await db.insert(schema.shifts).values([
+    { date: past(4), startMinute: 9 * 60, endMinute: 12 * 60, workType: "sorting" as const, slots: 2, instructions: "Sort and pack produce for the weekend pantry." },
+    { date: past(1), startMinute: 13 * 60, endMinute: 16 * 60, workType: "warehouse" as const, slots: 2, instructions: "Unload the delivery and stack pallets." },
+  ]).returning();
+  await db.insert(schema.shiftAssignments).values([
+    { shiftId: pastShifts[0].id, volunteerId: byName("Hannah Brooks").id, status: "accepted" as const, respondedAt: new Date(now), attendance: "showed" as const },
+    { shiftId: pastShifts[0].id, volunteerId: byName("Omar Haddad").id, status: "accepted" as const, respondedAt: new Date(now), attendance: "no_show" as const },
+    { shiftId: pastShifts[1].id, volunteerId: byName("Priya Raman").id, status: "accepted" as const, respondedAt: new Date(now) },
+  ]);
+  await db.insert(schema.volunteerHours).values({ volunteerId: byName("Hannah Brooks").id, date: past(2), minutes: 150, note: "Helped at the weekend pop-up", reportedBy: "volunteer" as const });
 
   const driverRows = await db.insert(schema.drivers).values(
     driverSeed.map(([name, foodHandlerCard, boxTruckQualified, availability], i) => ({

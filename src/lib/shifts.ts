@@ -43,6 +43,12 @@ export function shiftIsOver(shift: { date: string; endMinute: number }, nowMs: n
   return end !== null && end <= nowMs;
 }
 
+/** True once a shift's start time has passed. */
+export function shiftHasStarted(shift: { date: string; startMinute: number }, nowMs: number): boolean {
+  const start = pacificToMs(shift.date, toTimeInput(shift.startMinute));
+  return start !== null && start <= nowMs;
+}
+
 export const openHoursSummary = (hours: Hours[]) => hours.map((h) => `${WEEKDAYS[h.weekday]} ${formatShiftTime(h)}`);
 
 /** The kind of work for a shift, as it should read to a volunteer. */

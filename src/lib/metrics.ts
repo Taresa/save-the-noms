@@ -143,7 +143,7 @@ export function toCsv(report: MetricsReport): string {
 /** Figures Feed Spokane publishes that this app can't produce, so nobody expects them from the export. */
 export const NOT_AVAILABLE = [
   "Individuals served (the app records which food provider received a load, not how many people it served)",
-  "Volunteer hours, and the website's volunteer count (the app tracks which drivers made deliveries, not hours or sorting volunteers)",
+  "The website's volunteer count (volunteer hours are in the dispatcher's volunteer hours report instead, which counts shifts attended plus self-reported hours)",
   "Miles driven (the app estimates distance per delivery but doesn't log trips)",
   "Counties served, and rural versus urban deliveries (providers don't have a county or rural flag)",
   "Hunger and food-waste statistics for the region, and financial figures (outside sources, not delivery data)",

@@ -18,6 +18,8 @@ export const VOLUNTEER_SKILLS = ["driving", "sorting", "warehouse", "front_desk"
 export type VolunteerSkill = (typeof VOLUNTEER_SKILLS)[number];
 // A volunteer's answer to a shift the dispatcher picked them for.
 export const SHIFT_RESPONSES = ["invited", "accepted", "declined"] as const;
+// Whether an accepted volunteer turned up, marked by the dispatcher once the shift has started.
+export const ATTENDANCE = ["showed", "no_show"] as const;
 export const EDITORS = ["volunteer", "dispatcher"] as const;
 export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
 export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
@@ -116,6 +118,20 @@ export const shiftAssignments = sqliteTable("shift_assignments", {
   status: text("status", { enum: SHIFT_RESPONSES }).notNull().default("invited"),
   invitedAt: createdAt(),
   respondedAt: integer("responded_at", { mode: "timestamp_ms" }),
+  // Null until the dispatcher marks it. Only accepted assignments get marked, and only "showed" counts as hours.
+  attendance: text("attendance", { enum: ATTENDANCE }),
+});
+
+// Hours a volunteer worked outside any shift (a driver's pickups, an event), reported by the volunteer or the dispatcher.
+// These are self-reported: nobody checked them, and reports label them that way. date is a Pacific calendar day.
+export const volunteerHours = sqliteTable("volunteer_hours", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  volunteerId: integer("volunteer_id").notNull().references(() => volunteers.id),
+  date: text("date").notNull(),
+  minutes: integer("minutes").notNull(),
+  note: text("note"),
+  reportedBy: text("reported_by", { enum: EDITORS }).notNull().default("volunteer"),
+  createdAt: createdAt(),
 });
 
 export const drivers = sqliteTable("drivers", {
