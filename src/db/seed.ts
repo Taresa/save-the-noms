@@ -65,6 +65,17 @@ const driverSeed = [
   ["Beth Anderson", false, false, "In training; weekends"],
 ] as const;
 
+// Weekly times each driver can help, as [weekday (0 = Sunday), start hour, end hour] in Pacific time. These turn the free-text
+// notes above into something the app can check against a pickup window.
+const driverTimes: [number, number, number][][] = [
+  [1, 2, 3, 4, 5].map((d) => [d, 8, 12]), // Marcus: weekday mornings
+  [2, 4].map((d) => [d, 7, 19]), // Priya: Tue/Thu, all day
+  [1, 2, 3, 4, 5].map((d) => [d, 12, 17]), // Dale: weekday afternoons
+  [...[0, 6].map((d) => [d, 8, 20] as [number, number, number]), ...[1, 2, 3, 4, 5].map((d) => [d, 17, 21] as [number, number, number])], // Jess: weekends and evenings
+  [1, 3, 5].map((d) => [d, 8, 18]), // Tomas: Mon/Wed/Fri
+  [0, 6].map((d) => [d, 8, 17]), // Beth: weekends
+];
+
 const vehicleSeed = [
   ["Van 1 (refrigerated)", "van", 2500, true, false],
   ["Van 2 (refrigerated)", "van", 2500, true, false],
@@ -136,6 +147,8 @@ async function main() {
   await db.delete(schema.donations);
   await db.delete(schema.vehicles);
   await db.delete(schema.drivers);
+  await db.delete(schema.volunteerAvailability);
+  await db.delete(schema.volunteers);
   await db.delete(schema.foodProviders);
   await db.delete(schema.donors);
 
@@ -155,11 +168,24 @@ async function main() {
     })),
   ).returning();
 
+  // Drivers are volunteers: each driver gets a volunteer record that holds their contact details and availability.
+  const volunteerRows = await db.insert(schema.volunteers).values(
+    driverSeed.map(([name], i) => ({
+      name,
+      phone: phone(50 + i),
+      email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.driver`),
+    })),
+  ).returning();
+  await db.insert(schema.volunteerAvailability).values(
+    driverTimes.flatMap((times, i) => times.map(([weekday, from, to]) => ({ volunteerId: volunteerRows[i].id, weekday, startMinute: from * 60, endMinute: to * 60 }))),
+  );
+
   const driverRows = await db.insert(schema.drivers).values(
     driverSeed.map(([name, foodHandlerCard, boxTruckQualified, availability], i) => ({
       name, foodHandlerCard, boxTruckQualified, availability,
       phone: phone(50 + i),
       email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.driver`),
+      volunteerId: volunteerRows[i].id,
     })),
   ).returning();
 
@@ -210,7 +236,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded ${donorRows.length} donors, ${providerRows.length} food providers, ${driverRows.length} drivers, ` +
+    `Seeded ${donorRows.length} donors, ${providerRows.length} food providers, ${driverRows.length} drivers (also volunteers), ` +
       `${vehicleRows.length} vehicles, ${donationSeed.length} donations.`,
   );
 }

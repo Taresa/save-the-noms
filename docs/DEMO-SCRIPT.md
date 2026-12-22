@@ -71,7 +71,7 @@ Fallback if the AI call fails on camera: use the **Try an example** buttons (Can
 1. Go to `/dispatcher`. Point at the four stats and that the board is ordered by how long the food stays safe.
 2. Open your new bakery donation (use the list; the order is by urgency). Say the safe-by time is plain code, not AI.
 3. In the claim panel, open the **Driver** and **Vehicle** dropdowns and let the rules show: Beth Anderson has "no food handler card", and the Box truck is "can't hold refrigerated". Say code enforces these and the model can't bypass them.
-4. Pick Marcus Lindqvist and Van 1 (refrigerated). The amber **Possible double-booking** box appears. Say it warns without blocking.
+4. Pick Marcus Lindqvist and Van 1 (refrigerated). The amber **Possible double-booking** box appears. If the pickup window falls outside the driver's weekly times, a second amber box, **Driver may not be available**, appears too; the dropdown also marks who is "not available then". The pickup windows move with the time you reset the data, so check which drivers are free on rehearsal day. Say both warn without blocking, and that drivers set their times on the **Volunteer** page. Say it warns without blocking.
 5. Click **Suggest destinations** (AI). Show up to three ranked options with a fit rating, a reason and a caution. Click **Use this** on one. Say it fills the dropdown and never submits for the dispatcher.
 6. Click **Claim and assign**. The card moves to "Claimed, waiting for pickup".
 7. In "Draft a message", click **Pickup confirmation to donor** (AI). Show the draft, edit a word, click copy. Say nothing is sent. Code checks that the facts are present, the subject is 70 characters or fewer, and no phone number appears that isn't on file.

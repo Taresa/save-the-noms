@@ -4,6 +4,7 @@ const ROLES = [
   { href: "/donor", title: "Donor", body: "A restaurant or grocer posts surplus food in a sentence or two. No forms to hunt for.", status: "Ready to try", icon: "🥖", tile: "[--tile:var(--color-tangerine)]" },
   { href: "/dispatcher", title: "Dispatcher", body: "See every donation by urgency, assign a driver and vehicle, and choose where the food goes.", status: "Ready to try", icon: "🗺️", tile: "[--tile:var(--color-sun)]" },
   { href: "/driver", title: "Driver", body: "A phone-friendly list of pickups with the details you need and one-tap status updates.", status: "Ready to try", icon: "🚚", tile: "[--tile:var(--color-sky)]" },
+  { href: "/volunteer", title: "Volunteer", body: "Set the days and hours you can help, and pause or resume at any time. Dispatchers see it when choosing who to send.", status: "Ready to try", icon: "🙌", tile: "[--tile:var(--color-leaf)]" },
   { href: "/provider", title: "Food provider", body: "A pantry or meal site sees loads headed its way, accepts or declines each one, and tracks what it has received.", status: "Ready to try", icon: "🧺", tile: "[--tile:var(--color-berry)]" },
 ] as const;
 
@@ -20,7 +21,7 @@ export default function Home() {
           Choose a role to explore. There&apos;s no sign-in; switch roles any time from the top right.
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ROLES.map((r) => (
           <Link key={r.href} href={r.href} className={`tile p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md ${r.tile}`}>
             <span aria-hidden className="mb-2 block text-3xl">{r.icon}</span>

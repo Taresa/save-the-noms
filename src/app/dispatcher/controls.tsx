@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { acceptCounter, advanceDonation, askDestination, claimDonation, setProvider, type ActionState } from "./actions";
+import { availabilityWarning, checkAvailability, summarizeAvailability, type Availability } from "@/lib/availability";
 import { overlappingBookings, type Booking } from "@/lib/rules";
 import { formatTime } from "@/lib/format";
 import { suggestDestinations, type MatchActionResult } from "./ai-actions";
@@ -9,7 +10,7 @@ import { suggestDestinations, type MatchActionResult } from "./ai-actions";
 type Storage = "ambient" | "refrigerated" | "frozen";
 const none: ActionState = {};
 
-export type DriverOption = { id: number; name: string; foodHandlerCard: boolean; boxTruckQualified: boolean; availability: string | null; activePickups: number; bookings: Booking[] };
+export type DriverOption = { id: number; name: string; foodHandlerCard: boolean; boxTruckQualified: boolean; availability: string | null; schedule: Availability | null; activePickups: number; bookings: Booking[] };
 export type VehicleOption = { id: number; name: string; type: "van" | "box_truck"; capacityLbs: number; refrigerated: boolean; freezer: boolean; activePickups: number; bookings: Booking[] };
 export type ProviderOption = { id: number; name: string; area: string; hasRefrigeration: boolean; hasFreezer: boolean; needProfile: string | null };
 
@@ -17,6 +18,16 @@ function storageOk(c: { refrigerated?: boolean; freezer?: boolean; hasRefrigerat
   const fridge = c.refrigerated ?? c.hasRefrigeration ?? false;
   const freezer = c.freezer ?? c.hasFreezer ?? false;
   return need === "frozen" ? freezer : need === "refrigerated" ? fridge || freezer : true;
+}
+
+/** Tacked onto a driver in the dropdown, so the dispatcher sees who is free before choosing. */
+function availabilityNote(check: ReturnType<typeof checkAvailability> | null): string {
+  if (!check) return "";
+  if (check.kind === "outside") return " · not available then";
+  if (check.kind === "partial") return " · only part of the window";
+  if (check.kind === "paused") return " · marked not available";
+  if (check.kind === "inactive") return " · not active";
+  return "";
 }
 
 const field = "field";
@@ -133,6 +144,11 @@ export function ClaimForm(props: {
   const crossWarning =
     driver && vehicle && vehicle.type === "box_truck" && !driver.boxTruckQualified ? `${driver.name} isn't qualified to drive the ${vehicle.name}.` : null;
 
+  // Advisory, like the double-booking note below: plans change and the volunteer may say yes, so the dispatcher can still assign.
+  const availabilityOf = (d: DriverOption) => (d.schedule ? checkAvailability(props.pickupWindow, d.schedule) : null);
+  const driverCheck = driver ? availabilityOf(driver) : null;
+  const availabilityMessage = driver && driverCheck ? availabilityWarning(driver.name, driverCheck) : null;
+
   // Advisory only: the dispatcher may still assign (a driver can do back-to-back pickups), but should know.
   const clashes = [
     ...(driver ? overlappingBookings(props.pickupWindow, driver.bookings, props.donationId).map((b) => ({ who: driver.name, b })) : []),
@@ -148,7 +164,9 @@ export function ClaimForm(props: {
           <option value="">Choose a driver…</option>
           {props.drivers.map((d) => (
             <option key={d.id} value={d.id} disabled={!d.foodHandlerCard}>
-              {d.name} · {d.availability ?? "availability unknown"} · {d.activePickups} active{d.foodHandlerCard ? "" : " · no food handler card"}
+              {d.name} · {d.schedule ? summarizeAvailability(d.schedule.windows) : (d.availability ?? "availability unknown")} · {d.activePickups} active
+              {d.foodHandlerCard ? "" : " · no food handler card"}
+              {availabilityNote(availabilityOf(d))}
             </option>
           ))}
         </select>
@@ -193,6 +211,14 @@ export function ClaimForm(props: {
         }}
       />
       {crossWarning && <p className="text-sm text-amber-800">{crossWarning}</p>}
+      {availabilityMessage && driver && (
+        <div role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-medium">Driver may not be available</p>
+          <p className="mt-1">{availabilityMessage}</p>
+          {driver.schedule && driver.schedule.windows.length > 0 && <p className="mt-1">Their usual times: {summarizeAvailability(driver.schedule.windows)} (Pacific).</p>}
+          <p className="mt-1 text-xs">You can still assign this. Check with them first.</p>
+        </div>
+      )}
       {clashes.length > 0 && (
         <div role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <p className="font-medium">Possible double-booking</p>

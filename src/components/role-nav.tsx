@@ -7,6 +7,7 @@ const ROLES = [
   { href: "/donor", label: "Donor", on: "bg-tangerine" },
   { href: "/dispatcher", label: "Dispatcher", on: "bg-sun" },
   { href: "/driver", label: "Driver", on: "bg-sky" },
+  { href: "/volunteer", label: "Volunteer", on: "bg-leaf/40" },
   { href: "/provider", label: "Food provider", on: "bg-berry/40" },
 ] as const;
 

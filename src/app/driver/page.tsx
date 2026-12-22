@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { IdentityPicker } from "@/components/identity-picker";
@@ -91,6 +92,11 @@ async function DriverView({ searchParams }: { searchParams: Promise<Record<strin
       <div className="hero space-y-3 [--hero:var(--color-sky)]">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Your pickups</h1>
         <IdentityPicker label="You are" basePath="/driver" param="driver" current={driver.id} options={board.drivers.map((d) => ({ id: d.id, name: d.name }))} />
+        {driver.volunteerId && (
+          <Link href={`/volunteer?volunteer=${driver.volunteerId}`} className="block text-sm font-medium text-brand-strong underline">
+            Set when you&apos;re available
+          </Link>
+        )}
         {!driver.foodHandlerCard && (
           <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             You&apos;re still in training, so the dispatcher can&apos;t assign you pickups yet.
