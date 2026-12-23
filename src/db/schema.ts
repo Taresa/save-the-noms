@@ -16,6 +16,9 @@ export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
 // Kinds of work a volunteer can say they do. Placeholder list: the real categories need confirming with Feed Spokane.
 export const VOLUNTEER_SKILLS = ["driving", "sorting", "warehouse", "front_desk", "events"] as const;
 export type VolunteerSkill = (typeof VOLUNTEER_SKILLS)[number];
+// Built-in profile pictures a volunteer can pick (drawn in components/avatar.tsx). No uploads: the demo has no sign-in.
+export const AVATARS = ["tomato", "carrot", "avocado", "lemon", "blueberry", "broccoli", "strawberry", "bread"] as const;
+export type AvatarKey = (typeof AVATARS)[number];
 // A volunteer's answer to a shift the dispatcher picked them for.
 export const SHIFT_RESPONSES = ["invited", "accepted", "declined"] as const;
 // Whether an accepted volunteer turned up, marked by the dispatcher once the shift has started.
@@ -66,6 +69,8 @@ export const volunteers = sqliteTable("volunteers", {
   name: text("name").notNull(),
   phone: text("phone").notNull(),
   email: text("email").notNull(),
+  // Profile picture, drivers included. Null shows their initials.
+  avatar: text("avatar", { enum: AVATARS }),
   // False once the volunteer (or the dispatcher) has deactivated them. The row stays so their history does.
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   // "Not available right now", whatever the weekly times below say.

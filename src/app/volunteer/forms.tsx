@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { VOLUNTEER_SKILLS, WEEKDAYS } from "@/db/schema";
+import { Avatar, AVATAR_LABEL } from "@/components/avatar";
+import { AVATARS, VOLUNTEER_SKILLS, WEEKDAYS, type AvatarKey } from "@/db/schema";
 import { SKILL_LABEL } from "@/lib/volunteers";
-import { addAvailability, removeAvailability, setActive, setUnavailable, signUp, updateDetails, type DetailsState } from "./actions";
+import { addAvailability, removeAvailability, setActive, setAvatar, setUnavailable, signUp, updateDetails, type DetailsState } from "./actions";
 
 /** Who is making the change. Recorded so a volunteer can see when the dispatcher edited their record. */
 export type By = "volunteer" | "dispatcher";
@@ -32,6 +33,30 @@ export function AvailabilityToggle({ volunteerId, unavailable, by }: { volunteer
       <button type="submit" disabled={pending} className={unavailable ? "btn btn-primary" : "btn btn-outline"}>
         {pending ? "Saving…" : unavailable ? (by === "dispatcher" ? "Mark available again" : "I'm available again") : by === "dispatcher" ? "Mark not available" : "Mark me not available"}
       </button>
+    </form>
+  );
+}
+
+/** The profile picture choices. Each one is its own submit button, so a tap saves straight away. */
+export function AvatarPicker({ volunteerId, name, current, by }: { volunteerId: number; name: string; current: AvatarKey | null; by: By }) {
+  const [state, action, pending] = useActionState(setAvatar, {});
+  const choice = (selected: boolean) =>
+    `flex items-center justify-center rounded-full border-2 p-0.5 ${selected ? "border-brand bg-brand-soft" : "border-transparent hover:border-line-strong"}`;
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="volunteerId" value={volunteerId} />
+      <input type="hidden" name="by" value={by} />
+      <div className="flex flex-wrap gap-1.5">
+        {AVATARS.map((a) => (
+          <button key={a} type="submit" name="avatar" value={a} disabled={pending} aria-pressed={current === a} aria-label={AVATAR_LABEL[a]} title={AVATAR_LABEL[a]} className={choice(current === a)}>
+            <Avatar avatar={a} name={name} size="lg" />
+          </button>
+        ))}
+        <button type="submit" name="avatar" value="none" disabled={pending} aria-pressed={current === null} aria-label="Initials" title="Initials" className={choice(current === null)}>
+          <Avatar avatar={null} name={name} size="lg" />
+        </button>
+      </div>
+      <ErrorNote message={state.error} />
     </form>
   );
 }

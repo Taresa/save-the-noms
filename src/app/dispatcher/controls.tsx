@@ -6,11 +6,13 @@ import { availabilityWarning, checkAvailability, summarizeAvailability, type Ava
 import { overlappingBookings, type Booking } from "@/lib/rules";
 import { formatTime } from "@/lib/format";
 import { suggestDestinations, type MatchActionResult } from "./ai-actions";
+import { Avatar } from "@/components/avatar";
+import type { AvatarKey } from "@/db/schema";
 
 type Storage = "ambient" | "refrigerated" | "frozen";
 const none: ActionState = {};
 
-export type DriverOption = { id: number; name: string; foodHandlerCard: boolean; boxTruckQualified: boolean; availability: string | null; schedule: Availability | null; activePickups: number; bookings: Booking[] };
+export type DriverOption = { id: number; name: string; volunteerId: number | null; avatar: AvatarKey | null; foodHandlerCard: boolean; boxTruckQualified: boolean; availability: string | null; schedule: Availability | null; activePickups: number; bookings: Booking[] };
 export type VehicleOption = { id: number; name: string; type: "van" | "box_truck"; capacityLbs: number; refrigerated: boolean; freezer: boolean; activePickups: number; bookings: Booking[] };
 export type ProviderOption = { id: number; name: string; area: string; hasRefrigeration: boolean; hasFreezer: boolean; needProfile: string | null };
 
@@ -171,6 +173,15 @@ export function ClaimForm(props: {
           ))}
         </select>
       </label>
+      {/* A dropdown can't hold links, so the chosen driver's profile link sits under it. A new tab keeps this form as it is. */}
+      {driver?.volunteerId && (
+        <p className="flex items-center gap-2 text-sm">
+          <Avatar avatar={driver.avatar} name={driver.name} size="sm" />
+          <a href={`/dispatcher/volunteers?volunteer=${driver.volunteerId}`} target="_blank" rel="noopener" className="font-medium text-brand-strong underline">
+            View {driver.name}&apos;s profile (opens in a new tab)
+          </a>
+        </p>
+      )}
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-ink-soft">Vehicle</span>
         <select name="vehicleId" required value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} className={field}>

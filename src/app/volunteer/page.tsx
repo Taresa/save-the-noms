@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { db, schema } from "@/db";
 import { IdentityPicker } from "@/components/identity-picker";
-import { AddTimes, ActiveToggle, AvailabilityToggle, DetailsForm } from "./forms";
+import { Avatar } from "@/components/avatar";
+import { AddTimes, ActiveToggle, AvailabilityToggle, AvatarPicker, DetailsForm } from "./forms";
 import { DeviceAlerts } from "@/components/device-alerts";
 import { volunteerExternalId } from "@/lib/onesignal";
 import { MyHours } from "./hours-section";
@@ -42,7 +43,10 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div className="hero space-y-3 [--hero:var(--color-leaf)]">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Your volunteer page</h1>
+        <div className="flex items-center gap-3">
+          <Avatar avatar={me.avatar} name={me.name} size="xl" />
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Your volunteer page</h1>
+        </div>
         <IdentityPicker
           label="You are"
           basePath="/volunteer"
@@ -111,6 +115,12 @@ async function VolunteerView({ searchParams }: { searchParams: Promise<Record<st
           <section className="card space-y-3 p-4">
             <h2 className="font-semibold text-ink">Add times</h2>
             <AddTimes volunteerId={me.id} by="volunteer" />
+          </section>
+
+          <section className="card space-y-3 p-4">
+            <h2 className="font-semibold text-ink">Your picture</h2>
+            <p className="text-sm text-muted">The dispatcher sees it next to your name. Pick one, or keep your initials.</p>
+            <AvatarPicker volunteerId={me.id} name={me.name} current={me.avatar} by="volunteer" />
           </section>
 
           <section className="card space-y-3 p-4">

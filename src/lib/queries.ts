@@ -1,9 +1,11 @@
 import { db, schema } from "@/db";
+import type { AvatarKey } from "@/db/schema";
 import type { Availability } from "@/lib/availability";
 import type { Booking } from "@/lib/rules";
 
 type Donor = typeof schema.donors.$inferSelect;
-type Driver = typeof schema.drivers.$inferSelect;
+// The picture lives on the driver's volunteer record.
+type Driver = typeof schema.drivers.$inferSelect & { avatar: AvatarKey | null };
 type Vehicle = typeof schema.vehicles.$inferSelect;
 type Provider = typeof schema.foodProviders.$inferSelect;
 type Item = typeof schema.donationItems.$inferSelect;
@@ -63,7 +65,8 @@ export async function loadBoard(): Promise<Board> {
   const volunteerById = new Map(volunteers.map((v) => [v.id, v]));
 
   const donorById = new Map(donors.map((d) => [d.id, d]));
-  const driverById = new Map(drivers.map((d) => [d.id, d]));
+  const pictured = drivers.map((d) => ({ ...d, avatar: (d.volunteerId ? volunteerById.get(d.volunteerId)?.avatar : null) ?? null }));
+  const driverById = new Map(pictured.map((d) => [d.id, d]));
   const vehicleById = new Map(vehicles.map((v) => [v.id, v]));
   const providerById = new Map(providers.map((p) => [p.id, p]));
 
@@ -123,7 +126,7 @@ export async function loadBoard(): Promise<Board> {
   return {
     donations: views,
     donors,
-    drivers: drivers.map((d) => ({ ...d, schedule: availabilityFor(d.volunteerId), activePickups: active.filter((a) => a.driverId === d.id).length, bookings: bookingsFor((a) => a.driverId === d.id) })),
+    drivers: pictured.map((d) => ({ ...d, schedule: availabilityFor(d.volunteerId), activePickups: active.filter((a) => a.driverId === d.id).length, bookings: bookingsFor((a) => a.driverId === d.id) })),
     vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length, bookings: bookingsFor((a) => a.vehicleId === v.id) })),
     // The warehouse is listed first because it is the usual fallback destination.
     providers: [...providers].sort((a, b) => Number(b.type === "warehouse") - Number(a.type === "warehouse")),

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { db, schema } from "@/db";
+import { Avatar } from "@/components/avatar";
 import { PrintButton } from "@/components/print-button";
 import { computeHours, hoursOf, parsePeriod } from "@/lib/hours";
 import { todayPacific } from "@/lib/shifts";
@@ -98,6 +99,9 @@ async function HoursView({ searchParams }: { searchParams: Promise<Record<string
               {report.rows.map((r) => (
                 <tr key={r.volunteer.id}>
                   <td className="px-3 py-2 font-medium text-ink">
+                    <span className="mr-2 inline-block align-middle print:hidden">
+                      <Avatar avatar={r.volunteer.avatar} name={r.volunteer.name} size="sm" />
+                    </span>
                     {r.volunteer.name}
                     {r.volunteer.isLead && <span className="ml-1.5 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">Lead</span>}
                     {!r.volunteer.active && <span className="ml-1.5 text-xs font-normal text-muted">(inactive)</span>}

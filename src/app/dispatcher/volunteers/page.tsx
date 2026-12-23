@@ -5,7 +5,8 @@ import { inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { summarizeAvailability } from "@/lib/availability";
 import { skillName } from "@/lib/volunteers";
-import { ActiveToggle, AddTimes, AvailabilityToggle, DetailsForm } from "../../volunteer/forms";
+import { Avatar } from "@/components/avatar";
+import { ActiveToggle, AddTimes, AvailabilityToggle, AvatarPicker, DetailsForm } from "../../volunteer/forms";
 import { TimesList } from "../../volunteer/sections";
 import { EnableDriving, LeadToggle, QualificationToggle, RemindButton } from "./forms";
 
@@ -84,7 +85,10 @@ async function VolunteersView({ searchParams }: { searchParams: Promise<Record<s
                     className={`card block p-3 transition ${picked ? "border-brand bg-brand-soft" : "hover:border-line-strong"} ${v.active ? "" : "opacity-70"}`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium text-ink">{v.name}</span>
+                      <span className="flex items-center gap-2 font-medium text-ink">
+                        <Avatar avatar={v.avatar} name={v.name} />
+                        {v.name}
+                      </span>
                       <span className="flex flex-wrap gap-1">
                         <StatusChips v={v} isDriver={!!driverOf(v.id)} noTimes={times.length === 0} />
                       </span>
@@ -102,7 +106,10 @@ async function VolunteersView({ searchParams }: { searchParams: Promise<Record<s
           <aside className="card h-fit space-y-5 p-4 lg:sticky lg:top-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-ink">{selected.name}</h2>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
+                  <Avatar avatar={selected.avatar} name={selected.name} size="lg" />
+                  {selected.name}
+                </h2>
                 <span className="flex flex-wrap gap-1">
                   <StatusChips v={selected} isDriver={!!driver} noTimes={allTimes.every((w) => w.volunteerId !== selected.id)} />
                 </span>
@@ -173,6 +180,11 @@ async function VolunteersView({ searchParams }: { searchParams: Promise<Record<s
               )}
               <TimesList volunteer={selected} times={allTimes.filter((w) => w.volunteerId === selected.id)} by="dispatcher" />
               <AddTimes volunteerId={selected.id} by="dispatcher" />
+            </section>
+
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold text-ink">Picture</h3>
+              <AvatarPicker key={selected.id} volunteerId={selected.id} name={selected.name} current={selected.avatar} by="dispatcher" />
             </section>
 
             <section className="space-y-2">

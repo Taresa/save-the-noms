@@ -78,6 +78,20 @@ export async function setUnavailable(_prev: ActionState, formData: FormData): Pr
   return { ok: true };
 }
 
+/** Picks one of the built-in profile pictures, or "none" to go back to initials. */
+export async function setAvatar(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ volunteerId: id, avatar: z.enum([...schema.AVATARS, "none"]), by }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid request." };
+  const { avatar } = parsed.data;
+  const result = await db
+    .update(schema.volunteers)
+    .set({ avatar: avatar === "none" ? null : avatar, ...stamp(parsed.data.by) })
+    .where(eq(schema.volunteers.id, parsed.data.volunteerId));
+  if (result.rowsAffected === 0) return { error: "Volunteer not found." };
+  refresh();
+  return { ok: true };
+}
+
 /** Deactivating hides a volunteer from the lists the dispatcher chooses from. Their history stays, and they can come back. */
 export async function setActive(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = z.object({ volunteerId: id, active: z.enum(["true", "false"]), by }).safeParse(Object.fromEntries(formData));
