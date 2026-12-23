@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { db, schema } from "@/db";
+import { Avatar } from "@/components/avatar";
 import { DeviceAlerts } from "@/components/device-alerts";
 import { availabilityWarning, checkAvailability, formatMinuteOfDay, summarizeAvailability, type AvailabilityCheck } from "@/lib/availability";
 import { DISPATCHER_EXTERNAL_ID } from "@/lib/onesignal";
@@ -33,6 +34,9 @@ function WithContact({ v, stats }: { v: Volunteer | undefined; stats?: Volunteer
   return (
     <details className="group relative inline-block align-top">
       <summary className="cursor-pointer list-none font-medium text-ink underline decoration-dotted underline-offset-2 [&::-webkit-details-marker]:hidden" title="Show phone and email">
+        <span className="mr-1.5 inline-block align-middle">
+          <Avatar avatar={v.avatar} name={v.name} size="sm" />
+        </span>
         {v.name}
       </summary>
       {stats && (

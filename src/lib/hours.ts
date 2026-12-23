@@ -1,3 +1,4 @@
+import type { AvatarKey } from "@/db/schema";
 import { pacificToMs } from "@/lib/pacific";
 
 export type Period = { from: string; to: string };
@@ -20,7 +21,7 @@ export function parsePeriod(from: string | undefined, to: string | undefined, to
   return { from, to };
 }
 
-type Volunteer = { id: number; name: string; email: string; phone: string; active: boolean; isLead: boolean };
+type Volunteer = { id: number; name: string; email: string; phone: string; active: boolean; isLead: boolean; avatar?: AvatarKey | null };
 type Shift = { id: number; date: string; startMinute: number; endMinute: number; workType: string };
 type ShiftRow = { shiftId: number; volunteerId: number; status: string; attendance: string | null };
 type Extra = { id: number; volunteerId: number; date: string; minutes: number; note: string | null; reportedBy: string };

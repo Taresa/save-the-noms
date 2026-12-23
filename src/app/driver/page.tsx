@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
+import { Avatar } from "@/components/avatar";
 import { IdentityPicker } from "@/components/identity-picker";
 import { STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency } from "@/lib/format";
 import { loadBoard, type DonationView } from "@/lib/queries";
@@ -90,7 +91,10 @@ async function DriverView({ searchParams }: { searchParams: Promise<Record<strin
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div className="hero space-y-3 [--hero:var(--color-sky)]">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Your pickups</h1>
+        <div className="flex items-center gap-3">
+          <Avatar avatar={driver.avatar} name={driver.name} size="xl" />
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Your pickups</h1>
+        </div>
         <IdentityPicker label="You are" basePath="/driver" param="driver" current={driver.id} options={board.drivers.map((d) => ({ id: d.id, name: d.name }))} />
         {driver.volunteerId && (
           <Link href={`/volunteer?volunteer=${driver.volunteerId}`} className="block text-sm font-medium text-brand-strong underline">

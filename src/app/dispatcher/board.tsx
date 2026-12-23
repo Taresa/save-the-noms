@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
 import { io } from "next/cache";
 import { loadBoard, type Board, type DonationView } from "@/lib/queries";
 import { STATUS_LABEL, STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency, type Urgency } from "@/lib/format";
@@ -108,7 +109,11 @@ function Row({ d, selected, now }: { d: DonationView; selected: boolean; now: nu
         <span>{formatLbs(d.totalLbs)}</span>
         <Chip className={STORAGE_STYLE[d.storage]}>{STORAGE_LABEL[d.storage]}</Chip>
         <span>· {d.donor.area}</span>
-        {d.assignment?.driver && <span>· {d.assignment.driver.name}</span>}
+        {d.assignment?.driver && (
+          <span className="flex items-center gap-1">
+            · <Avatar avatar={d.assignment.driver.avatar} name={d.assignment.driver.name} size="sm" /> {d.assignment.driver.name}
+          </span>
+        )}
       </div>
       <DestinationLine d={d} />
     </Link>
@@ -228,7 +233,9 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
       {a && (
         <section className="space-y-0.5 text-sm">
           <h3 className="mb-1 font-semibold text-ink">Assignment</h3>
-          <p className="text-muted">Driver: {a.driver?.name ?? "–"}</p>
+          <p className="flex items-center gap-1.5 text-muted">
+            Driver: {a.driver && <Avatar avatar={a.driver.avatar} name={a.driver.name} size="sm" />} {a.driver?.name ?? "–"}
+          </p>
           <p className="text-muted">Vehicle: {a.vehicle?.name ?? "–"}</p>
           <p className="text-muted">Destination: {a.provider ? `${a.provider.name} (${a.provider.area})` : "Not chosen yet"}</p>
           {a.provider && <DestinationAnswer d={d} />}

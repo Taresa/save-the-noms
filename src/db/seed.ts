@@ -88,6 +88,10 @@ const driverExtras: { skills: schema.VolunteerSkill[]; isLead?: boolean }[] = [
   { skills: ["driving"] },
 ];
 
+// Profile pictures by person, drivers first then the others in order. Some are left null so initials show too.
+const driverAvatars: (schema.AvatarKey | null)[] = ["carrot", "avocado", "tomato", "blueberry", "bread", null];
+const otherAvatars: (schema.AvatarKey | null)[] = ["strawberry", "lemon", null, "broccoli", "tomato", null];
+
 // Volunteers who don't drive, as [name, skills, lead, active, not available, [weekday, from hour, to hour][]].
 const otherVolunteers: [string, schema.VolunteerSkill[], boolean, boolean, boolean, [number, number, number][]][] = [
   ["Hannah Brooks", ["sorting", "front_desk"], false, true, false, [1, 2, 3, 4, 5].map((d) => [d, 9, 13] as [number, number, number])],
@@ -201,6 +205,7 @@ async function main() {
       phone: phone(50 + i),
       email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.driver`),
       skills: driverExtras[i].skills,
+      avatar: driverAvatars[i],
       foodSafetyAcceptedAt: new Date(now),
       isLead: driverExtras[i].isLead ?? false,
     })),
@@ -211,6 +216,7 @@ async function main() {
   const otherRows = await db.insert(schema.volunteers).values(
     otherVolunteers.map(([name, skills, isLead, active, unavailable], i) => ({
       name, skills, isLead, active, unavailable,
+      avatar: otherAvatars[i],
       foodSafetyAcceptedAt: new Date(now),
       phone: phone(60 + i),
       email: email(`${name.toLowerCase().replace(/[^a-z]+/g, ".")}.volunteer`),
