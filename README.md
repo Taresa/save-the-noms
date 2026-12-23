@@ -34,6 +34,8 @@ To try it on the live demo: open **Food provider**, pick an organization, tap th
 - A failed send never blocks the dispatcher's request.
 - It works only on the live site, and only when `ONESIGNAL_API_KEY` is set.
 
+[Mountaineers](https://github.com/Taresa/mountaineers), another of my demos, uses OneSignal too.
+
 ## Three AI features, each with a person in charge
 
 | Feature | The model's job | Who decides |
