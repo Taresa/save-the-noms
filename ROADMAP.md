@@ -7,7 +7,7 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 ## Donation details
 | Idea | Why it matters | Status |
 |---|---|---|
-| Donors indicate **storage requirement**: ambient, refrigerated, or frozen | Food safety, and decides which vehicles can carry it | idea |
+| Donors indicate **storage requirement**: ambient, refrigerated, or frozen | Food safety, and decides which vehicles can carry it | done: donors set it per item (or the intake reader fills it in), and code checks it against vehicles and food providers |
 | Capture **temperature handling notes** (hot-held, cooled, time out of temperature) | Prepared food has strict safe windows | idea |
 | Donors specify **packaging configuration**: palletized or loose, plus container type (cases, totes, trays, bulk bins) | Tells dispatch whether a forklift, pallet jack, or extra hands are needed, and what vehicle fits | idea |
 | Capture **loading details** (dock vs. curbside, forklift available, number of pallets) | Prevents surprises at pickup and feeds vehicle capacity planning | idea |
@@ -51,7 +51,7 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 | Admin sends a **"help needed" broadcast** to qualified drivers | Replaces calling and texting people one by one | idea |
 | Drivers **respond in-app** and check in with the time they can start | Faster fill, with a clear record of who is coming | idea |
 | **Qualification tracking** (food handler card, vehicle type, availability) so only eligible drivers are notified | Food safety and compliance | partly done (2026-12-22): volunteers enter weekly available times and can mark themselves not available, and the dispatcher gets a warning when a driver isn't available for a pickup window. Notifying only eligible drivers is not built |
-| **Volunteer management**: sign-up, skills, a lead flag the dispatcher sets, deactivation, open hours and shifts the dispatcher staffs, shift alerts through OneSignal with accept and decline, attendance, and hours reports with print and CSV export | Covers the volunteer side of running the organization, and feeds the "volunteer hours" figure in the annual report | in progress, four PRs: (1) availability and the driver warning, built 2026-12-22; (2) sign-up, skills, deactivate, lead, dispatcher edits, built 2026-12-22; (3) open hours, shifts, assignment, alerts, accept or decline, food safety rules, built 2026-12-22; (4) attendance and hours reports, built 2026-12-22 |
+| **Volunteer management**: sign-up, skills, a lead flag the dispatcher sets, deactivation, open hours and shifts the dispatcher staffs, shift alerts through OneSignal with accept and decline, attendance, and hours reports with print and CSV export | Covers the volunteer side of running the organization, and feeds the "volunteer hours" figure in the annual report | done (2026-12-22): all four parts built: (1) availability and the driver warning; (2) sign-up, skills, deactivate, lead, dispatcher edits; (3) open hours, shifts, assignment, alerts, accept or decline, food safety rules (placeholders); (4) attendance and hours reports |
 
 ## Food provider requests
 | Idea | Why it matters | Status |
@@ -65,17 +65,17 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 ## Notifications
 | Idea | Why it matters | Status |
 |---|---|---|
-| **Web push opt-in** through the OneSignal Web SDK, with no user accounts | Lets people be reached on their phones without logins | planned: SDK, service worker, subscribe bell and iPhone manifest added (2026-12-20), not yet deployed or tested with a real subscription |
-| **Alert a provider** when asked to take a load (by the dispatcher or by automatic fall-through), targeting the role-switcher identity as a OneSignal External ID | Cuts the wait on requests nobody has seen. Anyone can pick any identity in this demo, so real use needs identity verification first | planned: built (2026-12-20); needs `ONESIGNAL_API_KEY` in Vercel and a test on a real device |
+| **Web push opt-in** through the OneSignal Web SDK, with no user accounts | Lets people be reached on their phones without logins | done (2026-12-20): SDK, service worker, subscribe bell and iPhone manifest are deployed; alerts confirmed arriving on the owner's phone |
+| **Alert a provider** when asked to take a load (by the dispatcher or by automatic fall-through), targeting the role-switcher identity as a OneSignal External ID | Cuts the wait on requests nobody has seen. Anyone can pick any identity in this demo, so real use needs identity verification first | done (2026-12-20): built and live; sends only when `ONESIGNAL_API_KEY` is set. Confirmed arriving on the owner's phone |
 | **More alerts**: tell the dispatcher about a decline or later time, tell a donor a driver is coming | Closes the loop for the other roles | idea |
 | Show **Add to Home Screen instructions** on iPhone and iPad | iOS only allows web push from a Home Screen app, so a Safari tab shows no subscribe button | idea |
 
 ## Reporting
 | Idea | Why it matters | Status |
 |---|---|---|
-| **Export the metrics shown on feedspokane.org** (such as pounds rescued and the number of donors and food providers served) as CSV or JSON, computed from delivered loads in the app | Staff could update the public website from the app's numbers instead of tallying by hand. Which figures the site publishes, and how they're defined, needs checking with Feed Spokane before building | done (2026-12-20): `/metrics` and `/api/metrics` export pounds rescued, average per week, donor locations, community agencies served and vehicles used, for a chosen period as CSV or JSON. Figures were chosen from the website and the 2025 Annual Report ("Our Impact at a Glance"); the definitions are mine and still need confirming with Feed Spokane. Individuals served, volunteer hours, miles driven and counties served can't come from this app |
+| **Export the metrics shown on feedspokane.org** (such as pounds rescued and the number of donors and food providers served) as CSV or JSON, computed from delivered loads in the app | Staff could update the public website from the app's numbers instead of tallying by hand. Which figures the site publishes, and how they're defined, needs checking with Feed Spokane before building | done (2026-12-20): `/metrics` and `/api/metrics` export pounds rescued, average per week, donor locations, community agencies served and vehicles used, for a chosen period as CSV or JSON. Figures were chosen from the website and the 2025 Annual Report ("Our Impact at a Glance"); the definitions are mine and still need confirming with Feed Spokane. Individuals served, miles driven and counties served can't come from this app. Volunteer hours are tracked (2026-12-22) but reported separately, not in this export |
 | Per-provider and per-donor **delivery reports** for a date range (the annual report names pounds to individual agencies, for example 49,808 lbs to one) | Thank-you letters, grant reports and donor tax receipts | idea |
-| Record **volunteer hours**, a **county or rural flag** on providers, and **trip mileage** | The annual report publishes volunteer hours, counties served, rural pounds and miles driven; the app has none of these inputs | idea |
+| Record a **county or rural flag** on providers and **trip mileage** | The annual report publishes counties served, rural pounds and miles driven; the app has none of these inputs. (Volunteer hours, once part of this item, are tracked as of 2026-12-22.) | idea |
 
 ## Intelligence
 | Idea | Why it matters | Status |
