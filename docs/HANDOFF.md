@@ -90,11 +90,11 @@ Next.js 16.5 (App Router, Turbopack, **Cache Components and Partial Prefetching 
 
 | Feature | Cases | Opus 5.5 | Haiku 5.5 | Details |
 |---|---|---|---|---|
-| Intake | 57 | Original 32: 88%. Fresh held-out sets: 13/13, 9/11 (misses were cautious spoilage labels, weights all right), 7/7 after the urgent-frozen rule | Original 32: 78%; 91% (51/56) after fixes but overcorrects | `eval/intake-summary.md` |
+| Intake | 63 | Original 32: 88%. Fresh held-out sets: 13/13, 9/11 (misses were cautious spoilage labels, weights all right), 7/7 after the urgent-frozen rule | Original 32: 78%; 91% (51/56) after fixes but overcorrects | `eval/intake-summary.md` |
 | Matching | 25 (15 baseline + 10 hard) | 15/15 and 10/10 | 23/25, same two misses every rerun | `eval/match-summary.md` |
 | Drafted messages | 21 | 18/21 first run; 20/21 after two wrong labels were fixed; 21/21 on a later full re-run | 18/21 first run; 21/21 after the label fix and on the full re-run | `eval/draft-summary.md` |
 
-Protocol used, worth keeping: write fresh cases before touching the prompt, baseline, change one thing, re-run, record misses honestly, never edit a label after seeing a run unless it was wrong (and say so). Known weaknesses are listed in each summary; the main ones are that the answer keys are one person's judgment, runs are single, and Opus hasn't been re-run on all intake cases since the last prompt changes (about 27 older cases, roughly 75 cents for a full run). A perfect Opus score on the match sets means the sets are too easy, not that matching is solved.
+Protocol used, worth keeping: write fresh cases before touching the prompt, baseline, change one thing, re-run, record misses honestly, never edit a label after seeing a run unless it was wrong (and say so). Known weaknesses are listed in each summary; the main ones are that the answer keys were drafted by Claude and reviewed by one person (the owner), runs are single, and Opus hasn't been re-run on all intake cases since the last prompt changes (about 27 older cases, roughly 75 cents for a full run). A perfect Opus score on the match sets means the sets are too easy, not that matching is solved.
 
 Known label issues, left as written: `h-pizza-late` (weight range lower than the prompt's own tray-weight rule), `banquet-hot` (expects one combined item and an unambiguous ready time), (`h-indirect-need` was fixed: hummus swapped for spinach, not yet re-run).
 

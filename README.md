@@ -55,17 +55,67 @@ To try it on the live demo: open **Food provider**, pick an organization, tap th
 - **Every suggestion is logged** with what the person did with it (accepted or edited), which is the raw material for an acceptance-rate metric.
 - **A daily cap** on real AI calls keeps a public demo from running up a bill.
 
-### Evaluated, with the limits stated
+### Eval summary: what the results changed
 
-Each feature has a hand-labeled test set and a runnable harness (`npm run eval:intake`, `eval:match`, `eval:draft`). Results are small, single runs scored against one person's answer key, and the reports say so.
+An *eval* is a repeatable test of the model against cases where the right answer was written down in advance. The results drove these product calls:
 
-| Feature | Test cases | Opus 5.5 | Haiku 5.5 (about 40× cheaper) |
+| Decision | Evidence | Trade-off accepted |
+|---|---|---|
+| **Keep Opus 5.5 as the default**, although Haiku 5.5 is about 40× cheaper | Haiku still miscounts combined quantities and misses a whole-load match | About a cent per click instead of a fraction of one |
+| **Haiku is a candidate for drafting only**, not switched yet | Both models passed 21/21 drafts | Code checks facts, not tone, so someone has to read the drafts first |
+| **Stop tuning a prompt that overcorrects** | The fix for double-counted weights started halving them, and the fresh cases had been used | The Haiku problem stays open. The next step is to have code do the arithmetic |
+| **A person keeps the final say** | Scores are high, but the sets are small and each run was made once | No step is fully automatic |
+
+| Feature | Test cases | Opus 5.5 | Haiku 5.5 |
 |---|---|---|---|
-| Intake | 57 | 88% on the first 32; 29/31 on three fresh held-out sets after prompt fixes | 78% on the first 32, 91% after fixes (but it overcorrects) |
-| Matching | 25 (15 baseline, 10 written to be hard) | 15/15 and 10/10 | 23/25, same two misses every run |
+| Intake | 63 | 88% on the first 32 (original prompt); 29/31 across three fresh sets written after failures were seen | 78% on the first 32; 91% of 56 after fixes |
+| Matching | 25 (15 baseline, 10 written to be hard) | 15/15 and 10/10 | 23/25, same two misses on every rerun |
 | Drafted messages | 21 | 21/21 | 21/21 |
 
-A perfect score on a small set mostly shows the set is easy, not that the problem is solved. For example, the matching set was too easy for Opus, so a harder one was written. Some labels were wrong and were fixed after seeing a run; each report notes where. Details: [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md) and the summaries in [`docs/eval/`](docs/eval/).
+A perfect score on a small set mostly shows the set is easy. The matching set was too easy for Opus, so a harder one was written, and Opus passed that too.
+
+#### How "correct" was defined
+
+One intake case, from [`src/eval/intake-cases.ts`](src/eval/intake-cases.ts):
+
+```ts
+{
+  id: "lasagna",
+  message: "5 trays of lasagna, cooked yesterday",
+  isDonation: true,
+  items: [{ match: ["lasagna"], storage: ["refrigerated"], perish: ["high"],
+            lbs: [50, 100], lbsBasis: "estimated" }],
+  readyInMin: 0,
+}
+```
+
+The model passes only if it recognizes a donation, finds the lasagna, says refrigerated and quick to spoil, estimates 50 to 100 lbs, and marks it ready now. One wrong field fails the case. Where a careful person could answer either way, both answers are listed. Extra items and whether the model flagged its own uncertainty are tracked separately.
+
+- **Matching:** the top pick is an acceptable one, no ruled-out destination is listed, the prepared-food call is right, and a caution or lower rating appears where the case calls for it.
+- **Drafts:** code checks required facts, items and quantities, invented times or phone numbers, pronouns, signature, length and formatting. Tone is not graded.
+
+**Who decided:** Claude drafted the cases and the right answers, and I reviewed them and approved or corrected them. That is one human reviewer, and the answer key is not independent of the AI: a Claude model helped write the tests that Claude models were scored on. Independent labels would be stronger.
+
+#### What failed, and what changed
+
+| What the model got wrong | What changed | Type of fix |
+|---|---|---|
+| Haiku put a combined weight on every item ("400 lbs apples and squash" became 400 lbs of each) | Split the total across items. Stated weights in range went from 57% to 100% | Prompt |
+| Haiku did the same with combined counts, then halved weights after the fix (3 pallets came out near 1,050 lbs, not 2,100) | Stopped tuning, kept Opus. The donor checks every weight before posting | Person |
+| Opus merged different foods into one item ("Yogurt and milk") | One item per food | Prompt |
+| Opus treated "ASAP" as meaning frozen food spoils fast | Urgency is about pickup, not spoilage. 6/7 to 7/7 on fresh cases | Prompt |
+| Haiku ranked nothing for a load it judged prepared food, and the app said suggestions weren't available | The app now says to choose a destination by hand | Handoff to a person |
+| Haiku advised splitting one load between two pantries, which the app can't do | Prompt unchanged. Opus stays the default and the dispatcher chooses | Person |
+| Drafts guessed a pronoun ("She is bringing a refrigerated van") | Prompt fixed, then cases added to catch it | Prompt and eval |
+| Draft subject lines ran long | Ask for 60 characters; the app warns above 70 | Prompt and guardrail |
+
+**Errors in the answer key, too.** Two draft checks failed good drafts that said no fridge was needed, and one required a draft to repeat a planted instruction. Those labels were fixed after seeing the run, and the reports say so. Two intake labels still disagree with current behavior and are left as written.
+
+**Safety:** no intake run labeled food as less cold or less perishable than it was. Storage, driver and vehicle rules are enforced in code, whatever the model says.
+
+**Not yet tested:** Opus on all intake cases since the last prompt changes, repeat runs to measure variation, and the tone of drafts.
+
+Details: [`docs/AI-FEATURES.md`](docs/AI-FEATURES.md) and the reports in [`docs/eval/`](docs/eval/). Run them with `npm run eval:intake`, `eval:match` and `eval:draft` (each uses the paid API).
 
 ### Runs without an API key
 

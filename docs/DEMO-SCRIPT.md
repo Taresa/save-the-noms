@@ -115,11 +115,11 @@ Open `/metrics`. Show the six figures that match the terms on feedspokane.org an
 
 ### Scene 8. Evals, the proof (60 seconds)
 
-Show [docs/eval/](eval/) or the README. Numbers to quote (from HANDOFF.md; they are small single runs, and the answer keys are one person's judgment, so say so):
+Show [docs/eval/](eval/) or the README. Numbers to quote (from HANDOFF.md; they are small single runs, and Claude drafted the answer keys and one person reviewed them, so say so):
 
 | Feature | Cases | Opus 5.5 | Haiku 5.5 |
 |---|---|---|---|
-| Intake | 57 | Original 32: 88%; fresh held-out sets 13/13, 9/11, 7/7 | Original 32: 78%; 91% after fixes but overcorrects |
+| Intake | 63 | Original 32: 88%; fresh held-out sets 13/13, 9/11, 7/7 | Original 32: 78%; 91% after fixes but overcorrects |
 | Matching | 25 | 15/15 and 10/10 (the sets are too easy, not proof it's solved) | 23/25 |
 | Drafted messages | 21 | 21/21 | 21/21 |
 
