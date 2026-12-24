@@ -32,6 +32,7 @@ export type Board = {
   drivers: (Driver & { activePickups: number; bookings: Booking[]; schedule: Availability | null })[];
   vehicles: (Vehicle & { activePickups: number; bookings: Booking[] })[];
   providers: Provider[];
+  requests: (typeof schema.destinationRequests.$inferSelect)[];
 };
 
 const STORAGE_RANK: Record<Storage, number> = { ambient: 0, refrigerated: 1, frozen: 2 };
@@ -126,6 +127,7 @@ export async function loadBoard(): Promise<Board> {
   return {
     donations: views,
     donors,
+    requests,
     drivers: pictured.map((d) => ({ ...d, schedule: availabilityFor(d.volunteerId), activePickups: active.filter((a) => a.driverId === d.id).length, bookings: bookingsFor((a) => a.driverId === d.id) })),
     vehicles: vehicles.map((v) => ({ ...v, activePickups: active.filter((a) => a.vehicleId === v.id).length, bookings: bookingsFor((a) => a.vehicleId === v.id) })),
     // The warehouse is listed first because it is the usual fallback destination.

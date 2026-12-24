@@ -1,4 +1,5 @@
 import type { MatchRequest, MatchResult, MatchSuggestion } from "@/lib/ai/match";
+import { demote, type ResponseFlags } from "@/lib/response-history";
 
 /**
  * Sample-mode destination ranking made by plain rules, no model. Same inputs and same output shape as the real
@@ -18,7 +19,7 @@ function stems(text: string): Set<string> {
   );
 }
 
-export function sampleMatches(req: MatchRequest): MatchResult {
+export function sampleMatches(req: MatchRequest, flags: Map<number, ResponseFlags> = new Map()): MatchResult {
   const prepared = req.items.some((i) => PREPARED.test(i.description));
   const allowed = req.candidates.filter((c) => !prepared || c.acceptsPrepared);
   if (allowed.length === 0) {
@@ -40,8 +41,10 @@ export function sampleMatches(req: MatchRequest): MatchResult {
     return { c, matched, room, fits, score };
   });
   scored.sort((a, b) => b.score - a.score);
+  // Response history is applied to the whole list, so a place that often declines can drop out of the top three.
+  const ordered = demote(scored, (s) => flags.get(s.c.id)?.count ?? 0);
 
-  const suggestions: MatchSuggestion[] = scored.slice(0, 3).map((s) => {
+  const suggestions: MatchSuggestion[] = ordered.slice(0, 3).map((s) => {
     const parts = [`${s.c.miles.toFixed(1)} miles away`];
     if (s.matched.length) parts.push(`its stated need mentions ${s.matched.slice(0, 3).join(", ")}`);
     parts.push(s.fits ? `about ${Math.round(s.room).toLocaleString("en-US")} lbs of room this week` : `only about ${Math.round(s.room).toLocaleString("en-US")} lbs of room this week`);
@@ -53,7 +56,7 @@ export function sampleMatches(req: MatchRequest): MatchResult {
     };
   });
 
-  const top = scored[0];
+  const top = ordered[0];
   const cautions: string[] = [];
   if (hurry) cautions.push("Little time is left before this food should be delivered; check the drive time.");
   if (!top.fits) cautions.push("The top choice may go over its weekly capacity.");
