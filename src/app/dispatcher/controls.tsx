@@ -102,6 +102,7 @@ function DestinationSuggester(props: {
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${FIT_STYLE[s.fit]}`}>{s.fit}</span>
                   </div>
                   <p className="mt-1 text-ink-soft">{s.reason}</p>
+                  {result.history[p.id] && <p className="mt-1 text-amber-800">Ranked lower: {result.history[p.id]}.</p>}
                   <button
                     type="button"
                     onClick={() => props.onPick(String(p.id), result.sample ? "" : String(result.suggestionId))}

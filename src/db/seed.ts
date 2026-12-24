@@ -314,6 +314,30 @@ async function main() {
     }
   }
 
+  // Invented answer history, so destination ranking has something to go on. Each entry is
+  // [food provider index, status, minutes they took to answer], tied to an already delivered load.
+  const history: [number, "accepted" | "declined", number][] = [
+    [4, "declined", 25], [4, "declined", 40], [4, "accepted", 30], [4, "declined", 20],
+    [7, "accepted", 150], [7, "accepted", 95], [7, "accepted", 180],
+    [2, "accepted", 12], [2, "accepted", 20], [2, "declined", 15],
+  ];
+  const loads = await db.select().from(schema.donations);
+  const delivered = loads.filter((x) => x.status === "delivered" && x.deliveredAt);
+  await db.insert(schema.destinationRequests).values(
+    history.map(([provider, status, minutes], i) => {
+      const load = delivered[i % delivered.length];
+      const asked = load.deliveredAt!.getTime() - 4 * HOUR;
+      return {
+        donationId: load.id,
+        foodProviderId: providerRows[provider].id,
+        status,
+        declineReason: status === "declined" ? ("No space" as const) : null,
+        createdAt: new Date(asked),
+        respondedAt: new Date(asked + minutes * MIN),
+      };
+    }),
+  );
+
   console.log(
     `Seeded ${donorRows.length} donors, ${providerRows.length} food providers, ${driverRows.length} drivers and ${otherRows.length} other volunteers, ` +
       `${vehicleRows.length} vehicles, ${donationSeed.length} donations.`,

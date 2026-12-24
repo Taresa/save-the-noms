@@ -6,13 +6,15 @@ import { suggestMatches, type MatchSuggestion } from "@/lib/ai/match";
 import { buildMatchRequest } from "@/lib/ai/match-context";
 import { sampleMatches } from "@/lib/ai/match-sample";
 import { sampleModeForced } from "@/lib/ai/sample-mode";
+import { boardResponseFlags } from "@/lib/board-history";
 import { loadBoard } from "@/lib/queries";
+import { demote } from "@/lib/response-history";
 
 // Demo app: no authentication. The daily cap is what stops a public demo from running up the API bill.
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT ?? 100);
 
 export type MatchActionResult =
-  | { ok: true; suggestionId: number; suggestions: MatchSuggestion[]; caution: string; sample?: true }
+  | { ok: true; suggestionId: number; suggestions: MatchSuggestion[]; caution: string; history: Record<number, string>; sample?: true }
   | { ok: false; error: string };
 
 const FIT_SCORE = { strong: 1, reasonable: 0.6, weak: 0.3 } as const;
@@ -34,7 +36,8 @@ export async function suggestDestinations(donationId: number): Promise<MatchActi
 
   // Sample mode (no key, forced, or daily cap reached): rank with plain rules, label it, and don't log it.
   const sample = sampleOnly || overLimit;
-  const result = sample ? sampleMatches(request) : await suggestMatches(request);
+  const flags = boardResponseFlags(board, Date.now());
+  const result = sample ? sampleMatches(request, flags) : await suggestMatches(request);
   if (!result.ok) {
     const error =
       result.reason === "no_candidates"
@@ -45,19 +48,24 @@ export async function suggestDestinations(donationId: number): Promise<MatchActi
     return { ok: false, error };
   }
 
-  if (sample) return { ok: true, sample: true, suggestionId: 0, suggestions: result.suggestions, caution: result.caution };
+  // The sample ranking already allowed for history. The model's ranking is adjusted here, after it answers.
+  const suggestions = sample ? result.suggestions : demote(result.suggestions, (s) => flags.get(s.providerId)?.count ?? 0);
+  const history = Object.fromEntries(suggestions.flatMap((s) => (flags.has(s.providerId) ? [[s.providerId, flags.get(s.providerId)!.note]] : [])));
+
+  if (sample) return { ok: true, sample: true, suggestionId: 0, suggestions, caution: result.caution, history };
 
   const [row] = await db
     .insert(schema.aiSuggestions)
     .values({
       kind: "match",
       donationId,
-      input: { model: result.model, candidateIds: request.candidates.map((c) => c.id) },
-      output: { suggestions: result.suggestions, caution: result.caution },
-      confidence: FIT_SCORE[result.suggestions[0].fit],
+      // output is what the dispatcher saw, so "accepted" means they took the top one shown. modelOrder keeps the model's own.
+      input: { model: result.model, candidateIds: request.candidates.map((c) => c.id), modelOrder: result.suggestions.map((s) => s.providerId) },
+      output: { suggestions, caution: result.caution },
+      confidence: FIT_SCORE[suggestions[0].fit],
       decision: "pending",
     })
     .returning({ id: schema.aiSuggestions.id });
 
-  return { ok: true, suggestionId: row.id, suggestions: result.suggestions, caution: result.caution };
+  return { ok: true, suggestionId: row.id, suggestions, caution: result.caution, history };
 }
