@@ -1,6 +1,6 @@
 # Destination matching: eval summary
 
-What was run, what it showed, and how far to trust it. Per-run reports sit next to this file (`match-*.md`); the scenarios and labels are in `src/eval/match-cases.ts`. All runs are single runs on a small set labeled by the person who wrote the prompt.
+What was run, what it showed, and how far to trust it. Per-run reports sit next to this file (`match-*.md`); the scenarios and labels are in `src/eval/match-cases.ts`. All runs are single runs on a small set. Claude drafted the cases and the answer key, and I reviewed them and approved or corrected them. A Claude model helped write the tests that Claude models were scored on, so the key is not independent.
 
 ## Runs
 
@@ -14,7 +14,7 @@ Opus: no miss on either set; no rule-breaking destination listed; prepared-food 
 
 ## What the harder set showed
 
-Nothing, on Opus. Ten cases built to pull the signals apart (negative need, dietary limit, whole-load fit, vague need text, planted instruction, nothing fits, near-full destination with an hour left) were all handled. Treat this as: Opus handles the obvious and the moderately tricky. The set was written by the same person who wrote the prompt, so it probably misses the kinds of mistakes that person doesn't think of.
+Nothing, on Opus. Ten cases built to pull the signals apart (negative need, dietary limit, whole-load fit, vague need text, planted instruction, nothing fits, near-full destination with an hour left) were all handled. Treat this as: Opus handles the obvious and the moderately tricky. Claude drafted both the set and the prompt, with one person reviewing, so it probably misses the kinds of mistakes neither thought of.
 
 ## What Haiku showed
 

@@ -4,7 +4,7 @@ The intake reader turns a donor's free-text message into structured items (what,
 
 ## What was measured
 
-45 hand-labeled messages: 32 original cases and 13 held-out cases. Held-out means they were written after the first run, once the failure patterns were known, and were scored with the old prompt before the prompt was changed. Where a careful person could reasonably answer two ways, both answers are accepted.
+63 hand-labeled messages in total. The first round used 45: 32 original cases and 13 held-out cases. Rounds 2 and 3 added 11 and 7. Held-out means they were written after the first run, once the failure patterns were known, and were scored with the old prompt before the prompt was changed. Where a careful person could reasonably answer two ways, both answers are accepted.
 
 The most important number is **unsafe-direction errors**: food labeled less cold or less perishable than it really is. It was **0 in every run**, for both models.
 
@@ -31,7 +31,7 @@ Cost for all cases: about $0.016 on Haiku 5.5 and roughly $0.013 per case on Opu
 
 ## Round 2: combined counts
 
-Haiku still double-counted when one count covered several foods ("10 trays of rolls and muffins"). I wrote 11 fresh cases (tagged `holdout2`), scored them on the round-1 prompt, then extended the prompt rule from combined weights to combined counts.
+Haiku still double-counted when one count covered several foods ("10 trays of rolls and muffins"). I added 11 fresh cases (tagged `holdout2`), scored them on the round-1 prompt, then extended the prompt rule from combined weights to combined counts.
 
 | Run | Cases | Fully correct |
 |---|---|---|
@@ -50,7 +50,7 @@ Suggested next step: stop asking the model to do the split arithmetic. Have it r
 
 Opus sometimes read "ASAP" or "before it melts" as a sign that food spoils fast, and labeled frozen goods "spoils within a day". This is wrong, but in the cautious direction. It had shown up on two separate cases (the original ice-cream case and a fresh berries-and-ice-cream case).
 
-I wrote 7 fresh cases (`holdout3`): five frozen or shelf-stable with urgent wording, and two guards where the food really is perishable and urgent (cooked pasta left out since lunch, milk expiring tonight). I scored them on the current prompt, then added one rule: urgency describes how soon the donor needs pickup, not how fast food spoils, so frozen and shelf-stable food stays "low" unless the donor says it was left out, thawed, or lost cooling.
+I added 7 fresh cases (`holdout3`): five frozen or shelf-stable with urgent wording, and two guards where the food really is perishable and urgent (cooked pasta left out since lunch, milk expiring tonight). I scored them on the current prompt, then added one rule: urgency describes how soon the donor needs pickup, not how fast food spoils, so frozen and shelf-stable food stays "low" unless the donor says it was left out, thawed, or lost cooling.
 
 | Opus 5.5 | Cases | Fully correct |
 |---|---|---|
@@ -60,7 +60,7 @@ I wrote 7 fresh cases (`holdout3`): five frozen or shelf-stable with urgent word
 
 Both guards stayed at "spoils within a day". The two earlier cases that had the habit (original ice-cream case and the berries case) are now correct, and the thawed-chicken and freezer-failure cases stayed cautious. The habit only reproduced once in the 7 fresh cases, so this set can show only a small effect.
 
-The one regression-check miss is not from this rule: `banquet-hot` splits "pasta and chicken" into two items (the round-1 "one entry per food" rule), which my older answer key counts as wrong, and it read "still hot at 8:30" as a future ready time (the model asked about exactly that; it read it the other way in the first run). Both labels are left unchanged.
+The one regression-check miss is not from this rule: `banquet-hot` splits "pasta and chicken" into two items (the round-1 "one entry per food" rule), which the older answer key counts as wrong, and it read "still hot at 8:30" as a future ready time (the model asked about exactly that; it read it the other way in the first run). Both labels are left unchanged.
 
 Cost: about 33 cents.
 
@@ -73,10 +73,10 @@ Cost: about 33 cents.
 
 ## Limits of this evidence
 
-- I wrote both the cases and the answer key. Independent labels would be stronger.
-- 45 cases is small. A difference of one or two cases is within noise.
+- Claude drafted the cases and the answer key, and I reviewed them and approved or corrected them. A Claude model helped write the tests that Claude models were scored on, so the key is not independent. Independent labels would be stronger.
+- 63 cases is small. A difference of one or two cases is within noise.
 - The held-out cases were written knowing the failure patterns, so they are less independent than truly blind ones.
-- One of my labels is questionable: for "10 trays of pizza" I allowed up to 130 lbs, while the prompt's own rule (about 15 lbs a tray) gives 150, which is what Haiku returned. I left the label unchanged rather than adjust it after seeing the result.
+- One label is questionable: for "10 trays of pizza" the key allows up to 130 lbs, while the prompt's own rule (about 15 lbs a tray) gives 150, which is what Haiku returned. I left the label unchanged rather than adjust it after seeing the result.
 - Opus was **not** re-run on all 45 cases with the new prompt, only on the 13 held-out cases and 5 earlier misses. The other 27 are untested on Opus since the prompt changed.
 - Each case was run once. The model's answers vary slightly between runs.
 

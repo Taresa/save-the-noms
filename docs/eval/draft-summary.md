@@ -30,7 +30,7 @@ The pronoun cases are not held out: the first live drafts found a pronoun guess 
 
 ## Known weaknesses of this eval
 
-- One run per model, 21 cases, written by the person who wrote the prompt. The Opus and Haiku scores are not distinguishable at this size.
+- One run per model, 21 cases. Claude drafted the cases and the answer key, and I reviewed them and approved or corrected them. A Claude model helped write the tests that Claude models were scored on, so the key is not independent. The Opus and Haiku scores are not distinguishable at this size.
 - The checks are patterns. They can fail a good draft (as two did) or pass a weak one. A draft that is accurate but cold, or pushy, passes.
 - It does not test a messy real board, long donor notes, or non-English names.
 
