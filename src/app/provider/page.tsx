@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { IdentityPicker } from "@/components/identity-picker";
@@ -5,6 +6,7 @@ import { STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency } from "@
 import { providerExternalId } from "@/lib/onesignal";
 import { loadBoard, type DonationView } from "@/lib/queries";
 import { ProviderAlerts } from "./alerts";
+import { LocationForm } from "./location-form";
 import { ConfirmReceivedForm, RespondForm } from "./respond-form";
 
 export const metadata = { title: "Food provider · Save the Noms" };
@@ -170,6 +172,15 @@ async function ProviderView({ searchParams }: { searchParams: Promise<Record<str
           </ul>
         </section>
       )}
+
+      <section className="card space-y-3 p-4">
+        <h2 className="text-sm font-semibold text-ink">Your location</h2>
+        <p className="text-sm text-muted">Used in the yearly figures for counties served and rural deliveries.</p>
+        <LocationForm key={provider.id} providerId={provider.id} county={provider.county} rural={provider.rural} />
+        <Link href={`/dispatcher/reports?for=provider:${provider.id}`} className="block text-sm font-medium text-brand-strong underline">
+          Your delivery report
+        </Link>
+      </section>
     </div>
   );
 }

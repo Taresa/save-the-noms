@@ -19,6 +19,9 @@ export default function DispatcherPage({ searchParams }: PageProps<"/dispatcher"
           <Link href="/dispatcher/volunteers" className="text-sm font-medium text-brand-strong underline">
             Volunteers
           </Link>
+          <Link href="/dispatcher/reports" className="text-sm font-medium text-brand-strong underline">
+            Delivery reports
+          </Link>
           <Link href="/metrics" className="text-sm font-medium text-brand-strong underline">
             Export metrics
           </Link>

@@ -91,7 +91,7 @@ export const hoursOf = (minutes: number) => String(Math.round((minutes / 60) * 1
  * One CSV field. Names are typed by visitors, so a value that starts with = + - or @ is prefixed with an apostrophe
  * to stop a spreadsheet running it as a formula.
  */
-function cell(v: string | number | boolean): string {
+export function cell(v: string | number | boolean): string {
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s) && typeof v === "string") s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;

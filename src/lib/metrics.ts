@@ -1,4 +1,5 @@
 import type { Board } from "@/lib/queries";
+import { deliveryMiles } from "@/lib/reports";
 
 /**
  * Figures Feed Spokane publishes (feedspokane.org/impact and its 2025 Annual Report, "Our Impact at a Glance"),
@@ -70,6 +71,11 @@ export function computeMetrics(board: Board, periodKey: string, now: number): Me
   const foodBanks = new Set(inPeriod.flatMap((d) => (d.assignment?.provider && d.assignment.provider.type !== "warehouse" ? [d.assignment.provider.id] : [])));
   const vehicles = new Set(inPeriod.flatMap((d) => (d.assignment?.vehicle ? [d.assignment.vehicle.id] : [])));
 
+  const agencies = inPeriod.flatMap((d) => (d.assignment?.provider && d.assignment.provider.type !== "warehouse" ? [d.assignment.provider] : []));
+  const counties = new Set(agencies.map((p) => p.county));
+  const ruralPounds = Math.round(inPeriod.reduce((s, d) => s + (d.assignment?.provider?.rural ? d.totalLbs : 0), 0));
+  const miles = Math.round(inPeriod.reduce((s, d) => s + (deliveryMiles(d)?.miles ?? 0), 0));
+
   const metrics: Metric[] = [
     {
       metric: "pounds_rescued",
@@ -113,6 +119,31 @@ export function computeMetrics(board: Board, periodKey: string, now: number): Me
       shownOnSite: true,
     },
     {
+      metric: "miles_driven",
+      value: miles,
+      unit: "miles",
+      siteLabel: "Miles driven",
+      definition:
+        "Miles for loads delivered in the period: what the driver entered, or else the straight line from donor to destination. It leaves out road distance in estimates, the drive to the pickup and the drive back.",
+      shownOnSite: true,
+    },
+    {
+      metric: "counties_served",
+      value: counties.size,
+      unit: "counties",
+      siteLabel: "Counties served",
+      definition: "Counties of the food providers (not the warehouse) that received a delivered load in the period. Each provider sets its own county, which starts as Spokane.",
+      shownOnSite: true,
+    },
+    {
+      metric: "rural_pounds",
+      value: ruralPounds,
+      unit: "lbs",
+      siteLabel: "Pounds delivered to rural areas",
+      definition: "Estimated pounds delivered to food providers that say they serve a rural area.",
+      shownOnSite: true,
+    },
+    {
       metric: "deliveries_completed",
       value: inPeriod.length,
       unit: "deliveries",
@@ -144,7 +175,5 @@ export function toCsv(report: MetricsReport): string {
 export const NOT_AVAILABLE = [
   "Individuals served (the app records which food provider received a load, not how many people it served)",
   "The website's volunteer count (volunteer hours are in the dispatcher's volunteer hours report instead, which counts shifts attended plus self-reported hours)",
-  "Miles driven (the app estimates distance per delivery but doesn't log trips)",
-  "Counties served, and rural versus urban deliveries (providers don't have a county or rural flag)",
   "Hunger and food-waste statistics for the region, and financial figures (outside sources, not delivery data)",
 ] as const;

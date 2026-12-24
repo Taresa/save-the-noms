@@ -63,3 +63,15 @@ export async function confirmReceived(_prev: ActionState, formData: FormData): P
   refresh();
   return { ok: true };
 }
+
+/** A food provider says which county they're in and whether they serve a rural area. Used in the yearly figures. */
+export async function setLocation(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z
+    .object({ providerId: z.coerce.number().int().positive(), county: z.enum(schema.COUNTIES), rural: z.literal("on").optional() })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Choose a county." };
+  const { providerId, county, rural } = parsed.data;
+  await db.update(schema.foodProviders).set({ county, rural: rural === "on" }).where(eq(schema.foodProviders.id, providerId));
+  refresh();
+  return { ok: true };
+}
