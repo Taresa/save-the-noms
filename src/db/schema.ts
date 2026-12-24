@@ -24,6 +24,8 @@ export const SHIFT_RESPONSES = ["invited", "accepted", "declined"] as const;
 // Whether an accepted volunteer turned up, marked by the dispatcher once the shift has started.
 export const ATTENDANCE = ["showed", "no_show"] as const;
 export const EDITORS = ["volunteer", "dispatcher"] as const;
+// Counties around Spokane that a food provider can be in. Used for the annual report's "counties served".
+export const COUNTIES = ["Spokane", "Stevens", "Pend Oreille", "Lincoln", "Whitman", "Kootenai"] as const;
 export const SUGGESTION_KINDS = ["extraction", "match", "message"] as const;
 export const SUGGESTION_DECISIONS = ["pending", "accepted", "edited", "rejected"] as const;
 
@@ -59,6 +61,9 @@ export const foodProviders = sqliteTable("food_providers", {
   hasRefrigeration: integer("has_refrigeration", { mode: "boolean" }).notNull().default(false),
   hasFreezer: integer("has_freezer", { mode: "boolean" }).notNull().default(false),
   needProfile: text("need_profile"), // free text, e.g. "Short on produce and protein"
+  // Set by the provider on their page. Rural is their own call; nothing derives it from the address.
+  county: text("county", { enum: COUNTIES }).notNull().default("Spokane"),
+  rural: integer("rural", { mode: "boolean" }).notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -177,6 +182,8 @@ export const donations = sqliteTable("donations", {
   deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
   // Set when the destination confirms the food arrived. Null until then, even after the driver marks it delivered.
   receivedConfirmedAt: integer("received_confirmed_at", { mode: "timestamp_ms" }),
+  // Miles the driver entered for this delivery. Null means use the straight-line estimate (see lib/reports.ts).
+  miles: real("miles"),
 });
 
 export const donationItems = sqliteTable("donation_items", {

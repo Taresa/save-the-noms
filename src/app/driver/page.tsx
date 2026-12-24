@@ -5,7 +5,9 @@ import { Avatar } from "@/components/avatar";
 import { IdentityPicker } from "@/components/identity-picker";
 import { STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency } from "@/lib/format";
 import { loadBoard, type DonationView } from "@/lib/queries";
+import { deliveryMiles } from "@/lib/reports";
 import { AdvanceButton } from "../dispatcher/controls";
+import { MilesForm } from "./miles-form";
 
 export const metadata = { title: "Driver · Save the Noms" };
 
@@ -124,11 +126,18 @@ async function DriverView({ searchParams }: { searchParams: Promise<Record<strin
             Delivered · {done.length} {done.length === 1 ? "run" : "runs"}, {formatLbs(deliveredLbs)}
           </h2>
           <ul className="space-y-1.5 text-sm text-muted">
-            {done.slice(0, 4).map((d) => (
-              <li key={d.id}>
-                {d.donor.name} → {d.assignment?.provider?.name ?? "provider"} · {formatTime(d.deliveredAt!)}
-              </li>
-            ))}
+            {done.slice(0, 4).map((d) => {
+              const distance = deliveryMiles(d);
+              const trip = `${d.donor.name} → ${d.assignment?.provider?.name ?? "provider"}`;
+              return (
+                <li key={d.id} className="space-y-1 py-1">
+                  <p>
+                    {trip} · {formatTime(d.deliveredAt!)}
+                  </p>
+                  {distance && <MilesForm donationId={d.id} miles={distance.miles} estimated={distance.estimated} label={trip} />}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
