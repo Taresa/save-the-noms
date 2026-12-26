@@ -176,7 +176,7 @@ function DriverHelp({ donationId, help, chosenId, onChoose }: { donationId: numb
           {pending ? "Asking…" : `Ask ${count} for help`}
         </button>
       ) : (
-        help.replies.length === 0 && <p className="text-muted">No driver with a food handler card is listed as free for this pickup window.</p>
+        help.replies.length === 0 && <p className="text-muted">Nobody to ask: the pickup window has passed, or no driver with a food handler card is free for it.</p>
       )}
       {error && (
         <p role="alert" className="text-red-700">

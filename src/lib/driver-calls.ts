@@ -12,8 +12,10 @@ export const startTime = (delayMin: number, pickupStart: number, now: number) =>
  * Drivers worth asking for help with a load: they have a food handler card, their times cover at least part of the
  * pickup window, nothing they're booked for overlaps it, and there is a vehicle for the load that they may drive.
  */
-export function eligibleDrivers(board: Board, donation: DonationView): Board["drivers"] {
+export function eligibleDrivers(board: Board, donation: DonationView, now = Date.now()): Board["drivers"] {
   const window = { start: donation.pickupStart.getTime(), end: donation.pickupEnd.getTime() };
+  // Nobody could answer once the window has closed.
+  if (window.end < now) return [];
   const cold = (v: Board["vehicles"][number]) =>
     donation.storage === "frozen" ? v.freezer : donation.storage === "refrigerated" ? v.refrigerated || v.freezer : true;
   const fitting = board.vehicles.filter((v) => cold(v) && donation.totalLbs <= v.capacityLbs);
