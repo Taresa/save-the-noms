@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { io } from "next/cache";
 import { loadBoard, type Board, type DonationView } from "@/lib/queries";
+import { answerDueAt } from "@/lib/rules";
 import { STATUS_LABEL, STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency, type Urgency } from "@/lib/format";
-import { AcceptCounterButton, AdvanceButton, AskButton, ClaimForm, ProviderForm } from "./controls";
+import { AutoRefresh } from "./auto-refresh";
+import { AcceptCounterButton, AdvanceButton, AskButton, AskNextButton, ClaimForm, ProviderForm } from "./controls";
 import { MessageDrafts } from "./drafts";
 
 const URGENCY_STYLE: Record<Urgency, string> = {
@@ -70,15 +72,21 @@ const REQUEST_LABEL = {
   accepted: ["Accepted", "bg-brand-soft text-brand-strong"],
   declined: ["Declined", "bg-red-100 text-red-800"],
   countered: ["Offered a later time", "bg-amber-100 text-amber-900"],
+  no_answer: ["No answer", "bg-red-100 text-red-800"],
 } as const;
 
+/** True when the current destination was asked and has had longer than it should to answer. */
+const isUnanswered = (d: DonationView, now: number) =>
+  d.status !== "delivered" && d.request?.status === "waiting" && now >= answerDueAt(d.request.createdAt.getTime(), d.safeBy.getTime());
+
 /** Who is taking the load, and where they stand: shown on every card once a destination is chosen. */
-function DestinationLine({ d }: { d: DonationView }) {
+function DestinationLine({ d, now }: { d: DonationView; now: number }) {
   if (d.status === "posted") return null;
   const p = d.assignment?.provider;
   if (!p) return <p className="mt-2 text-sm text-amber-800">No destination chosen yet</p>;
   const label = d.status === "delivered" ? "Delivered to" : d.status === "picked_up" ? "On the way to" : "Destination";
-  const answer = d.status === "delivered" ? null : d.request ? REQUEST_LABEL[d.request.status] : (["Not asked yet", "bg-sunken text-muted"] as const);
+  const answer =
+    d.status === "delivered" ? null : isUnanswered(d, now) ? REQUEST_LABEL.no_answer : d.request ? REQUEST_LABEL[d.request.status] : (["Not asked yet", "bg-sunken text-muted"] as const);
   return (
     <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-ink-soft">
       <span>
@@ -115,7 +123,7 @@ function Row({ d, selected, now }: { d: DonationView; selected: boolean; now: nu
           </span>
         )}
       </div>
-      <DestinationLine d={d} />
+      <DestinationLine d={d} now={now} />
     </Link>
   );
 }
@@ -139,7 +147,7 @@ function Group({ title, hint, rows, selectedId, now, limit }: { title: string; h
   );
 }
 
-function DestinationAnswer({ d }: { d: DonationView }) {
+function DestinationAnswer({ d, now }: { d: DonationView; now: number }) {
   const r = d.request;
   const provider = d.assignment!.provider!;
   return (
@@ -149,9 +157,23 @@ function DestinationAnswer({ d }: { d: DonationView }) {
           Already declined: {d.declinedBefore.map((x) => `${x.providerName}${x.reason ? ` (${x.reason})` : ""}`).join("; ")}.
         </p>
       )}
+      {d.unansweredBefore.length > 0 && <p className="text-muted">Didn&apos;t answer in time: {d.unansweredBefore.join(", ")}.</p>}
       {r?.autoAsked && <p className="text-muted">Asked automatically after the previous destination declined.</p>}
       {r?.status === "declined" && r.autoFallThrough && <p className="text-muted">Automatic fall-through found no other destination that can take this load.</p>}
-      {r?.status === "waiting" && <p className="font-medium text-amber-800">Asked {provider.name}. Waiting for their answer.</p>}
+      {r?.status === "waiting" && !isUnanswered(d, now) && (
+        <p className="font-medium text-amber-800">
+          Asked {provider.name}. Waiting for their answer until {formatTime(new Date(answerDueAt(r.createdAt.getTime(), d.safeBy.getTime())))}.
+        </p>
+      )}
+      {r && isUnanswered(d, now) && (
+        <div className="space-y-2 rounded-md border border-red-200 bg-red-50 px-3 py-2">
+          <p role="alert" className="font-medium text-red-800">
+            No answer from {provider.name} after {formatDuration(now - r.createdAt.getTime())}.
+          </p>
+          <p className="text-xs text-red-800">Call them, give them longer, or pass the load to the next best destination.</p>
+          <AskNextButton donationId={d.id} />
+        </div>
+      )}
       {r?.status === "accepted" && <p className="font-medium text-brand-strong">{provider.name} accepted this load.</p>}
       {r?.status === "countered" && r.counterArrivalAt && (
         <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
@@ -238,7 +260,7 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
           </p>
           <p className="text-muted">Vehicle: {a.vehicle?.name ?? "–"}</p>
           <p className="text-muted">Destination: {a.provider ? `${a.provider.name} (${a.provider.area})` : "Not chosen yet"}</p>
-          {a.provider && <DestinationAnswer d={d} />}
+          {a.provider && <DestinationAnswer d={d} now={now} />}
           {a.provider && <p className="text-muted">Contact: {a.provider.contactName}, {a.provider.contactRole} · {a.provider.contactPhone}</p>}
         </section>
       )}
@@ -295,6 +317,7 @@ export async function DispatcherBoard({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="space-y-6">
+      {board.donations.some((d) => d.status !== "delivered" && d.request?.status === "waiting") && <AutoRefresh seconds={60} />}
       <Stats board={board} now={now} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div className="space-y-6">

@@ -23,6 +23,7 @@ export type DonationView = DonationRow & {
   request: RequestRow | null;
   /** Other destinations that already declined this load, oldest first. */
   declinedBefore: { providerName: string; reason: string | null }[];
+  unansweredBefore: string[];
   assignment: { driver: Driver | null; vehicle: Vehicle | null; provider: Provider | null } | null;
 };
 
@@ -85,10 +86,15 @@ export async function loadBoard(): Promise<Board> {
         const p = providerById.get(r.foodProviderId);
         return p ? [{ providerName: p.name, reason: r.declineReason }] : [];
       });
+    const unansweredBefore = requests
+      .filter((r) => r.donationId === d.id && r.status === "no_answer" && r.foodProviderId !== a?.foodProviderId)
+      .sort((x, y) => x.id - y.id)
+      .flatMap((r) => providerById.get(r.foodProviderId)?.name ?? []);
     return {
       ...d,
       request,
       declinedBefore,
+      unansweredBefore,
       donor: donorById.get(d.donorId)!,
       items: dItems,
       totalLbs: dItems.reduce((sum, i) => sum + i.estimatedLbs, 0),

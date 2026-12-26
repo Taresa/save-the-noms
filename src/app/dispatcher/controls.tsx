@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { acceptCounter, advanceDonation, askDestination, claimDonation, setProvider, type ActionState } from "./actions";
+import { acceptCounter, advanceDonation, askDestination, askNextDestination, claimDonation, setProvider, type ActionState } from "./actions";
 import { availabilityWarning, checkAvailability, summarizeAvailability, type Availability } from "@/lib/availability";
 import { overlappingBookings, type Booking } from "@/lib/rules";
 import { formatTime } from "@/lib/format";
@@ -315,6 +315,19 @@ export function AskButton(props: { donationId: number; providerName: string; dec
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn btn-outline">
         {pending ? "Asking…" : props.declined ? `Ask ${props.providerName} again` : `Ask ${props.providerName} if they can take it`}
+      </button>
+    </form>
+  );
+}
+
+export function AskNextButton(props: { donationId: number }) {
+  const [state, action, pending] = useActionState(askNextDestination, none);
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="donationId" value={props.donationId} />
+      <Message state={state} />
+      <button type="submit" disabled={pending} className={primary}>
+        {pending ? "Asking…" : "Ask the next one"}
       </button>
     </form>
   );

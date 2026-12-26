@@ -338,6 +338,15 @@ async function main() {
     }),
   );
 
+  // One request that has gone unanswered, so the dispatch board has something to flag.
+  const enRoute = loads.filter((x) => x.status === "claimed" || x.status === "picked_up");
+  const heading = await db.select().from(schema.assignments);
+  const unanswered = enRoute.flatMap((x) => {
+    const providerId = heading.find((h) => h.donationId === x.id)?.foodProviderId;
+    return providerId ? [{ donationId: x.id, foodProviderId: providerId }] : [];
+  })[0];
+  if (unanswered) await db.insert(schema.destinationRequests).values({ ...unanswered, createdAt: new Date(now - 40 * MIN) });
+
   console.log(
     `Seeded ${donorRows.length} donors, ${providerRows.length} food providers, ${driverRows.length} drivers and ${otherRows.length} other volunteers, ` +
       `${vehicleRows.length} vehicles, ${donationSeed.length} donations.`,

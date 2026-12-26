@@ -8,8 +8,9 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { recordMatchDecision } from "@/lib/ai/match-log";
 import { notifyProviderAsked } from "@/lib/notify";
-import { canStore, strictestStorage } from "@/lib/queries";
-import { estimateArrival } from "@/lib/rules";
+import { canStore, loadBoard, strictestStorage } from "@/lib/queries";
+import { pickNextDestination } from "@/lib/fall-through";
+import { estimateArrival, answerDueAt } from "@/lib/rules";
 
 // Demo app: there is no authentication. A real deployment would verify the caller's role here.
 
@@ -109,7 +110,7 @@ export async function askDestination(_prev: ActionState, formData: FormData): Pr
   const [latest] = (
     await db.select().from(schema.destinationRequests).where(and(eq(schema.destinationRequests.donationId, parsed.data.donationId), eq(schema.destinationRequests.foodProviderId, providerId)))
   ).sort((a, b) => b.id - a.id);
-  if (latest && latest.status !== "declined" && latest.status !== "countered") return { error: latest.status === "waiting" ? "Already asked. Waiting for their answer." : "They already accepted." };
+  if (latest && (latest.status === "waiting" || latest.status === "accepted")) return { error: latest.status === "waiting" ? "Already asked. Waiting for their answer." : "They already accepted." };
 
   const [donor] = await db.select().from(schema.donors).where(eq(schema.donors.id, loaded.donation.donorId));
   const [provider] = await db.select().from(schema.foodProviders).where(eq(schema.foodProviders.id, providerId));
@@ -119,6 +120,51 @@ export async function askDestination(_prev: ActionState, formData: FormData): Pr
       : null;
   await db.insert(schema.destinationRequests).values({ donationId: parsed.data.donationId, foodProviderId: providerId, expectedArrivalAt, autoFallThrough: parsed.data.autoFallThrough === "on" });
   after(() => notifyProviderAsked(parsed.data.donationId, providerId));
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * The destination hasn't answered in time, so the dispatcher passes the load to the next best one and asks it.
+ * The old request is kept as "no_answer", which counts in that destination's response history.
+ */
+export async function askNextDestination(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = z.object({ donationId: id }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Invalid request." };
+  const { donationId } = parsed.data;
+  const loaded = await loadDonation(donationId);
+  if (!loaded?.assignment?.foodProviderId) return { error: "This load has no destination." };
+  const { donation, assignment } = loaded;
+  if (donation.status !== "claimed" && donation.status !== "picked_up") return { error: "This load isn't on its way." };
+
+  const requests = await db.select().from(schema.destinationRequests).where(eq(schema.destinationRequests.donationId, donationId));
+  const latest = requests.filter((r) => r.foodProviderId === assignment.foodProviderId).sort((a, b) => b.id - a.id)[0];
+  const now = Date.now();
+  if (latest?.status !== "waiting") return { error: "They've answered since you opened this page." };
+  if (now < answerDueAt(latest.createdAt.getTime(), donation.safeBy.getTime())) return { error: "They still have time to answer." };
+
+  const nextId = pickNextDestination(await loadBoard(), donationId, requests.map((r) => r.foodProviderId), now);
+  if (!nextId) return { error: "No other destination can take this load. Choose one by hand, or call them." };
+  const [donor] = await db.select().from(schema.donors).where(eq(schema.donors.id, donation.donorId));
+  const [next] = await db.select().from(schema.foodProviders).where(eq(schema.foodProviders.id, nextId));
+  if (!donor || !next) return { error: "Something went wrong finding the next destination." };
+
+  // Only move on if the request is still unanswered at this moment.
+  const closed = await db
+    .update(schema.destinationRequests)
+    .set({ status: "no_answer", respondedAt: new Date(now) })
+    .where(and(eq(schema.destinationRequests.id, latest.id), eq(schema.destinationRequests.status, "waiting")))
+    .returning({ id: schema.destinationRequests.id });
+  if (!closed.length) return { error: "They've answered since you opened this page." };
+
+  await db.update(schema.assignments).set({ foodProviderId: nextId }).where(eq(schema.assignments.id, assignment.id));
+  await db.insert(schema.destinationRequests).values({
+    donationId,
+    foodProviderId: nextId,
+    expectedArrivalAt: new Date(estimateArrival({ status: donation.status, pickupEnd: donation.pickupEnd.getTime() }, donor, next, now)),
+    autoFallThrough: latest.autoFallThrough,
+  });
+  after(() => notifyProviderAsked(donationId, nextId));
   refresh();
   return { ok: true };
 }

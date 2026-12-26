@@ -27,6 +27,7 @@ export async function respondToRequest(_prev: ActionState, formData: FormData): 
 
   const [request] = await db.select().from(schema.destinationRequests).where(eq(schema.destinationRequests.id, requestId));
   if (!request) return { error: "This request no longer exists." };
+  if (request.status === "no_answer") return { error: "The dispatcher has passed this load to another destination." };
   if (request.status !== "waiting") return { error: "This request was already answered." };
 
   if (decision === "countered" && !delay) return { error: "Choose how much later you could take it." };
