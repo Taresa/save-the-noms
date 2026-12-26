@@ -48,9 +48,9 @@ Status key: `idea` (captured), `scoped` (written up), `planned` (committed to a 
 ## Volunteer coordination
 | Idea | Why it matters | Status |
 |---|---|---|
-| Admin sends a **"help needed" broadcast** to qualified drivers | Replaces calling and texting people one by one | idea |
-| Drivers **respond in-app** and check in with the time they can start | Faster fill, with a clear record of who is coming | idea |
-| **Qualification tracking** (food handler card, vehicle type, availability) so only eligible drivers are notified | Food safety and compliance | partly done (2026-12-22): volunteers enter weekly available times and can mark themselves not available, and the dispatcher gets a warning when a driver isn't available for a pickup window. Notifying only eligible drivers is not built |
+| Admin sends a **"help needed" broadcast** to qualified drivers | Replaces calling and texting people one by one | done (2026-12-25): the dispatcher alerts free, qualified drivers from a load that has no driver |
+| Drivers **respond in-app** and check in with the time they can start | Faster fill, with a clear record of who is coming | done (2026-12-25): drivers say how soon they can start, and the dispatcher picks one |
+| **Qualification tracking** (food handler card, vehicle type, availability) so only eligible drivers are notified | Food safety and compliance | done (2026-12-25): weekly times, not-available switch, a warning when assigning, and help alerts go only to eligible drivers |
 | **Volunteer management**: sign-up, skills, a lead flag the dispatcher sets, deactivation, open hours and shifts the dispatcher staffs, shift alerts through OneSignal with accept and decline, attendance, and hours reports with print and CSV export | Covers the volunteer side of running the organization, and feeds the "volunteer hours" figure in the annual report | done (2026-12-22): all four parts built: (1) availability and the driver warning; (2) sign-up, skills, deactivate, lead, dispatcher edits; (3) open hours, shifts, assignment, alerts, accept or decline, food safety rules (placeholders); (4) attendance and hours reports |
 
 ## Food provider requests

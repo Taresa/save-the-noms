@@ -241,3 +241,17 @@ export const aiSuggestions = sqliteTable("ai_suggestions", {
   createdAt: createdAt(),
   decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
 });
+
+// A driver's answer to the dispatcher's "help needed" alert for a load that has no driver yet.
+export const CALL_ANSWERS = ["asked", "coming", "cant"] as const;
+
+export const driverCalls = sqliteTable("driver_calls", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  donationId: integer("donation_id").notNull().references(() => donations.id),
+  driverId: integer("driver_id").notNull().references(() => drivers.id),
+  status: text("status", { enum: CALL_ANSWERS }).notNull().default("asked"),
+  // When the driver says they can start. Set only while status is "coming".
+  startAt: integer("start_at", { mode: "timestamp_ms" }),
+  createdAt: createdAt(),
+  respondedAt: integer("responded_at", { mode: "timestamp_ms" }),
+});

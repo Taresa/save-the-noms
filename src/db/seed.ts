@@ -149,8 +149,8 @@ const donationSeed: DonationSeed[] = [
   { donor: 0, hoursAgo: 3.5, status: "claimed", message: "Lots of produce today. 10 cases, some bagged salad, ready after 3", items: [I("Produce", 10, "cases", 300, "refrigerated", "medium"), I("Bagged salad", 20, "bags", 15, "refrigerated", "high")], driver: 0, vehicle: 1 },
   { donor: 8, hoursAgo: 3, status: "claimed", message: "Gala dinner for 300, expecting about 15 trays left, pickup 10pm", items: [I("Plated dinner entrees", 15, "trays", 225, "refrigerated", "high")], driver: 2, vehicle: 0 },
   { donor: 11, hoursAgo: 2.5, status: "claimed", message: "pumpkins!! like 600 lbs. field is done for the year", items: [I("Pumpkins", 600, "lbs", 600, "ambient", "low")], driver: 4, vehicle: 2 },
-  { donor: 3, hoursAgo: 2.5, status: "claimed", message: "frozen pizza and ice cream, freezer went down overnight but caught it in time", items: [I("Frozen pizza", 80, "lbs", 80, "frozen", "low"), I("Ice cream", 60, "lbs", 60, "frozen", "low")], driver: 3, vehicle: 3 },
-  { donor: 9, hoursAgo: 2, status: "claimed", message: "dinner prep surplus: roasted veg and braised short rib, about 8 trays", items: [I("Roasted vegetables", 4, "trays", 40, "refrigerated", "high"), I("Braised short rib", 4, "trays", 60, "refrigerated", "high")], driver: 1, vehicle: 1 },
+  { donor: 3, hoursAgo: 2.5, status: "claimed", message: "frozen pizza and ice cream, freezer went down overnight but caught it in time", items: [I("Frozen pizza", 80, "lbs", 80, "frozen", "low"), I("Ice cream", 60, "lbs", 60, "frozen", "low")], driver: 0, vehicle: 3 },
+  { donor: 9, hoursAgo: 2, status: "claimed", message: "dinner prep surplus: roasted veg and braised short rib, about 8 trays", items: [I("Roasted vegetables", 4, "trays", 40, "refrigerated", "high"), I("Braised short rib", 4, "trays", 60, "refrigerated", "high")], driver: 2, vehicle: 1 },
   { donor: 4, hoursAgo: 2, status: "claimed", message: null, items: [I("Bulk grains and beans", 80, "lbs", 80, "ambient", "low")], driver: 0, vehicle: 0 },
 
   // Posted, waiting for dispatch
@@ -166,6 +166,7 @@ const donationSeed: DonationSeed[] = [
 
 async function main() {
   // Reset in dependency order so the seed can be re-run.
+  await db.delete(schema.driverCalls);
   await db.delete(schema.destinationRequests);
   await db.delete(schema.aiSuggestions);
   await db.delete(schema.assignments);

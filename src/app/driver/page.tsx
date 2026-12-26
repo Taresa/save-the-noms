@@ -2,11 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { Avatar } from "@/components/avatar";
+import { DeviceAlerts } from "@/components/device-alerts";
 import { IdentityPicker } from "@/components/identity-picker";
 import { STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency } from "@/lib/format";
+import { START_DELAYS_MIN, startTime } from "@/lib/driver-calls";
+import { volunteerExternalId } from "@/lib/onesignal";
 import { loadBoard, type DonationView } from "@/lib/queries";
 import { deliveryMiles } from "@/lib/reports";
 import { AdvanceButton } from "../dispatcher/controls";
+import { HelpForm } from "./help-form";
 import { MilesForm } from "./miles-form";
 
 export const metadata = { title: "Driver · Save the Noms" };
@@ -77,6 +81,44 @@ function Pickup({ d, now }: { d: DonationView; now: number }) {
   );
 }
 
+const DELAY_LABEL: Record<number, string> = { 0: "Right away", 30: "In 30 minutes", 60: "In 1 hour", 120: "In 2 hours" };
+
+/** A load that needs a driver, which the dispatcher asked this driver about. */
+function HelpNeeded({ d, call, now }: { d: DonationView; call: DonationView["calls"][number]; now: number }) {
+  // Before the window opens every choice means "when it opens", so only one is offered.
+  const seen = new Set<number>();
+  const options = START_DELAYS_MIN.flatMap((delay) => {
+    const at = startTime(delay, d.pickupStart.getTime(), now);
+    if (at > d.pickupEnd.getTime() || seen.has(at)) return [];
+    seen.add(at);
+    return [{ delay, label: at === d.pickupStart.getTime() && at > now ? "When the window opens" : DELAY_LABEL[delay] }];
+  });
+  return (
+    <li className="card space-y-3 border-t-4 border-t-tangerine p-4">
+      <div>
+        <h3 className="font-semibold text-ink">{d.donor.name}</h3>
+        <p className="text-sm text-muted">
+          {d.donor.area} · {formatLbs(d.totalLbs)} · {STORAGE_LABEL[d.storage]}
+        </p>
+        <p className="text-sm text-muted">
+          Pickup window: {formatTime(d.pickupStart)} to {formatTime(d.pickupEnd)}
+        </p>
+      </div>
+      {call.status === "coming" && call.startAt && (
+        <p role="status" className="text-sm font-medium text-brand-strong">
+          You said you can start around {formatTime(call.startAt)}. The dispatcher chooses who goes.
+        </p>
+      )}
+      {call.status === "cant" && (
+        <p role="status" className="text-sm text-muted">
+          You said you can&apos;t. You can still change your mind.
+        </p>
+      )}
+      <HelpForm callId={call.id} options={options} />
+    </li>
+  );
+}
+
 async function DriverView({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await io();
   const [params, board] = await Promise.all([searchParams, loadBoard()]);
@@ -85,6 +127,10 @@ async function DriverView({ searchParams }: { searchParams: Promise<Record<strin
   // eslint-disable-next-line react-hooks/purity -- request-time read after `await io()`
   const now = Date.now();
 
+  const helpWanted = board.donations
+    .filter((d) => d.status === "posted" && now <= d.pickupEnd.getTime())
+    .flatMap((d) => d.calls.filter((c) => c.driverId === driver.id).map((call) => ({ d, call })))
+    .sort((a, b) => a.d.safeBy.getTime() - b.d.safeBy.getTime());
   const mine = board.donations.filter((d) => d.assignment?.driver?.id === driver.id);
   const active = mine.filter((d) => d.status === "claimed" || d.status === "picked_up").sort((a, b) => a.safeBy.getTime() - b.safeBy.getTime());
   const done = mine.filter((d) => d.status === "delivered").sort((a, b) => b.deliveredAt!.getTime() - a.deliveredAt!.getTime());
@@ -98,6 +144,11 @@ async function DriverView({ searchParams }: { searchParams: Promise<Record<strin
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Your pickups</h1>
         </div>
         <IdentityPicker label="You are" basePath="/driver" param="driver" current={driver.id} options={board.drivers.map((d) => ({ id: d.id, name: d.name }))} />
+        <DeviceAlerts
+          externalId={volunteerExternalId(driver.name)}
+          on={`This device gets an alert when the dispatcher needs help from ${driver.name}.`}
+          off={`To get an alert when the dispatcher needs help from ${driver.name}, tap the bell.`}
+        />
         {driver.volunteerId && (
           <Link href={`/volunteer?volunteer=${driver.volunteerId}`} className="block text-sm font-medium text-brand-strong underline">
             Set when you&apos;re available
@@ -109,6 +160,17 @@ async function DriverView({ searchParams }: { searchParams: Promise<Record<strin
           </p>
         )}
       </div>
+
+      {helpWanted.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-ink">Help needed</h2>
+          <ul className="space-y-3">
+            {helpWanted.map(({ d, call }) => (
+              <HelpNeeded key={call.id} d={d} call={call} now={now} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {active.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">Nothing assigned to you right now.</p>

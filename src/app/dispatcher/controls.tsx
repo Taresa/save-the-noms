@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { acceptCounter, advanceDonation, askDestination, askNextDestination, claimDonation, setProvider, type ActionState } from "./actions";
+import { acceptCounter, advanceDonation, askDestination, askNextDestination, callDrivers, claimDonation, setProvider, type ActionState } from "./actions";
 import { availabilityWarning, checkAvailability, summarizeAvailability, type Availability } from "@/lib/availability";
 import { overlappingBookings, type Booking } from "@/lib/rules";
 import { formatTime } from "@/lib/format";
@@ -127,12 +127,73 @@ function DestinationSuggester(props: {
   );
 }
 
+export type HelpState = {
+  /** Drivers who could take this load and haven't been asked. */
+  canAsk: number;
+  replies: { driverId: number; name: string; status: "asked" | "coming" | "cant"; startAt: number | null }[];
+};
+
+/** Asks free drivers for help and lists their answers. "Choose" only fills in the driver; claiming is still up to the dispatcher. */
+function DriverHelp({ donationId, help, chosenId, onChoose }: { donationId: number; help: HelpState; chosenId: string; onChoose: (id: string) => void }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  const coming = help.replies.filter((r) => r.status === "coming").sort((a, b) => a.startAt! - b.startAt!);
+  const waiting = help.replies.filter((r) => r.status === "asked").map((r) => r.name);
+  const cant = help.replies.filter((r) => r.status === "cant").map((r) => r.name);
+  const count = `${help.canAsk} ${help.canAsk === 1 ? "driver" : "drivers"}`;
+
+  return (
+    <div className="space-y-2 rounded-md border border-line bg-canvas p-3 text-sm">
+      <p className="font-medium text-ink">Need a driver?</p>
+      {coming.length > 0 && (
+        <ul className="space-y-1">
+          {coming.map((r) => (
+            <li key={r.driverId} className="flex items-center justify-between gap-2">
+              <span className="text-ink-soft">
+                <span className="font-medium text-ink">{r.name}</span> can start around {formatTime(new Date(r.startAt!))}
+              </span>
+              <button
+                type="button"
+                onClick={() => onChoose(String(r.driverId))}
+                disabled={chosenId === String(r.driverId)}
+                className="font-medium text-brand-strong underline disabled:text-muted disabled:no-underline"
+              >
+                {chosenId === String(r.driverId) ? "Chosen" : "Choose"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {waiting.length > 0 && <p className="text-muted">No reply yet: {waiting.join(", ")}.</p>}
+      {cant.length > 0 && <p className="text-muted">Can&apos;t: {cant.join(", ")}.</p>}
+      {help.canAsk > 0 ? (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => startTransition(async () => setError((await callDrivers(donationId)).error ?? ""))}
+          className="btn btn-outline"
+        >
+          {pending ? "Asking…" : `Ask ${count} for help`}
+        </button>
+      ) : (
+        help.replies.length === 0 && <p className="text-muted">Nobody to ask: the pickup window has passed, or no driver with a food handler card is free for it.</p>
+      )}
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ClaimForm(props: {
   donationId: number;
   storage: Storage;
   totalLbs: number;
   pickupWindow: { start: number; end: number };
   drivers: DriverOption[];
+  help: HelpState;
   vehicles: VehicleOption[];
   providers: ProviderOption[];
 }) {
@@ -161,6 +222,7 @@ export function ClaimForm(props: {
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="donationId" value={props.donationId} />
+      <DriverHelp donationId={props.donationId} help={props.help} chosenId={driverId} onChoose={setDriverId} />
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-ink-soft">Driver</span>
         <select name="driverId" required value={driverId} onChange={(e) => setDriverId(e.target.value)} className={field}>
