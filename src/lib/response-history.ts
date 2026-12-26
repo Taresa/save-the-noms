@@ -7,6 +7,7 @@ export const HISTORY_DAYS = 90;
 export const MIN_REQUESTS = 3; // fewer than this is too little to judge anyone by
 export const DECLINE_SHARE = 0.5;
 export const SLOW_MINUTES = 60;
+export const MISSED_SHARE = 0.5;
 
 const DAY = 24 * 3600_000;
 
@@ -31,7 +32,7 @@ const duration = (minutes: number) => (minutes < 90 ? `${Math.round(minutes)} mi
  * request left unanswered counts as slow only while the provider could still have answered it.
  */
 export function responseFlags(requests: RequestRecord[], stillAsking: Set<string>, nowMs: number): Map<number, ResponseFlags> {
-  const byProvider = new Map<number, { declined: boolean; minutes: number }[]>();
+  const byProvider = new Map<number, { declined: boolean; missed: boolean; minutes: number }[]>();
   for (const r of requests) {
     if (nowMs - r.createdAt.getTime() > HISTORY_DAYS * DAY) continue;
     let minutes: number;
@@ -44,7 +45,7 @@ export function responseFlags(requests: RequestRecord[], stillAsking: Set<string
       minutes = Math.max(0, (r.respondedAt.getTime() - r.createdAt.getTime()) / 60_000);
     }
     const list = byProvider.get(r.foodProviderId) ?? [];
-    list.push({ declined: r.status === "declined", minutes });
+    list.push({ declined: r.status === "declined", missed: r.status === "no_answer", minutes });
     byProvider.set(r.foodProviderId, list);
   }
 
@@ -52,10 +53,14 @@ export function responseFlags(requests: RequestRecord[], stillAsking: Set<string
   for (const [providerId, list] of byProvider) {
     if (list.length < MIN_REQUESTS) continue;
     const declined = list.filter((r) => r.declined).length;
-    const typical = median(list.map((r) => r.minutes));
+    const missed = list.filter((r) => r.missed).length;
+    // How long they take when they do answer. A request the dispatcher gave up on has no answer time.
+    const answered = list.filter((r) => !r.missed);
+    const typical = answered.length ? median(answered.map((r) => r.minutes)) : 0;
     const notes: string[] = [];
     if (declined / list.length >= DECLINE_SHARE) notes.push(`declined ${declined} of its last ${list.length} requests`);
-    if (typical >= SLOW_MINUTES) notes.push(`usually takes ${duration(typical)} to answer`);
+    if (missed / list.length >= MISSED_SHARE) notes.push(`didn't answer ${missed} of its last ${list.length} requests in time`);
+    else if (typical >= SLOW_MINUTES) notes.push(`usually takes ${duration(typical)} to answer`);
     if (notes.length) flags.set(providerId, { count: notes.length, note: notes.join(" and ") });
   }
   return flags;

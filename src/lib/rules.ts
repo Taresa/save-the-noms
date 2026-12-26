@@ -38,3 +38,16 @@ export function estimateArrival(
   const fiveMin = 5 * 60_000;
   return Math.ceil((leaves + driveMs) / fiveMin) * fiveMin;
 }
+
+// How long a destination gets to answer before the dispatch board flags it.
+const MAX_WAIT_MIN = 30;
+const MIN_WAIT_MIN = 5;
+
+/**
+ * When a request counts as unanswered: 30 minutes after asking, or sooner when the food has little safe time left
+ * (a quarter of what was left when asked), but never under 5 minutes.
+ */
+export function answerDueAt(askedAt: number, safeBy: number): number {
+  const quarter = (safeBy - askedAt) / 4;
+  return askedAt + Math.min(MAX_WAIT_MIN * 60_000, Math.max(MIN_WAIT_MIN * 60_000, quarter));
+}

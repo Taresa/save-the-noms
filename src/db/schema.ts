@@ -8,7 +8,8 @@ export const VEHICLE_TYPES = ["van", "box_truck"] as const;
 export const STORAGE_TYPES = ["ambient", "refrigerated", "frozen"] as const;
 export const PERISHABILITY = ["high", "medium", "low"] as const;
 export const DONATION_STATUSES = ["posted", "claimed", "picked_up", "delivered"] as const;
-export const REQUEST_STATUSES = ["waiting", "accepted", "declined", "countered"] as const;
+// "no_answer" is a request the dispatcher gave up waiting on and passed to the next destination.
+export const REQUEST_STATUSES = ["waiting", "accepted", "declined", "countered", "no_answer"] as const;
 // A provider that can't take a load at the expected time can offer a later arrival, this many minutes after it.
 export const COUNTER_DELAYS_MIN = [30, 60, 120, 240] as const;
 export const DECLINE_REASONS = ["No space", "Closed at that time", "Wrong kind of food", "Other"] as const;

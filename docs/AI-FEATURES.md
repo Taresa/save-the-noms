@@ -55,7 +55,7 @@ Defaults: all three features use `claude-opus-5-5` at low effort. `INTAKE_MODEL`
 - Destinations that can't hold the food at the right temperature are removed before the model is called.
 - The model can only name destinations from the list it was given.
 - If the model says the load contains prepared food, destinations that don't accept it are removed from its answer.
-- Response history moves a destination down about one place for each of: declining half or more of its requests, or typically taking an hour or longer to answer (at least 3 requests in the last 90 days). This happens in code after the model answers (`src/lib/response-history.ts`); the model never sees the history, and the screen says why a place moved.
+- Response history moves a destination down about one place for each of: declining half or more of its requests, and either not answering half or more in time or typically taking an hour or longer (at least 3 requests in the last 90 days). This happens in code after the model answers (`src/lib/response-history.ts`); the model never sees the history, and the screen says why a place moved.
 - A daily cap applies, and if the AI is unavailable the dropdown works as before.
 
 **Human checkpoint:** the dispatcher picks and submits. Choosing the top suggestion is logged as "accepted"; choosing anything else is logged as "edited".
