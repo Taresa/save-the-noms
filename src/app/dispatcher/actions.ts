@@ -10,6 +10,8 @@ import { recordMatchDecision } from "@/lib/ai/match-log";
 import { notifyProviderAsked } from "@/lib/notify";
 import { canStore, loadBoard, strictestStorage } from "@/lib/queries";
 import { pickNextDestination } from "@/lib/fall-through";
+import { notifyHelpNeeded } from "@/lib/call-notify";
+import { eligibleDrivers } from "@/lib/driver-calls";
 import { estimateArrival, answerDueAt } from "@/lib/rules";
 
 // Demo app: there is no authentication. A real deployment would verify the caller's role here.
@@ -165,6 +167,23 @@ export async function askNextDestination(_prev: ActionState, formData: FormData)
     autoFallThrough: latest.autoFallThrough,
   });
   after(() => notifyProviderAsked(donationId, nextId));
+  refresh();
+  return { ok: true };
+}
+
+/** Alerts every driver who could take this load and hasn't been asked yet. */
+export async function callDrivers(donationId: number): Promise<ActionState> {
+  if (!Number.isInteger(donationId) || donationId <= 0) return { error: "Invalid request." };
+  const board = await loadBoard();
+  const donation = board.donations.find((d) => d.id === donationId);
+  if (donation?.status !== "posted") return { error: "This load already has a driver." };
+
+  const asked = new Set(donation.calls.map((c) => c.driverId));
+  const drivers = eligibleDrivers(board, donation).filter((d) => !asked.has(d.id));
+  if (!drivers.length) return { error: "There's nobody else to ask for this pickup window." };
+
+  const rows = await db.insert(schema.driverCalls).values(drivers.map((d) => ({ donationId, driverId: d.id }))).returning({ id: schema.driverCalls.id });
+  after(() => Promise.all(rows.map((r) => notifyHelpNeeded(r.id))));
   refresh();
   return { ok: true };
 }

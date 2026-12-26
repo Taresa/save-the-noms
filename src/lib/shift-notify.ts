@@ -5,7 +5,7 @@ import { formatShiftDate, formatShiftTime } from "@/lib/shifts";
 import { skillName } from "@/lib/volunteers";
 
 /** Sends one web push to a device label. Never throws, and does nothing without ONESIGNAL_API_KEY. */
-async function push(externalId: string, heading: string, message: string, path: string): Promise<void> {
+export async function push(externalId: string, heading: string, message: string, path: string): Promise<void> {
   const key = process.env.ONESIGNAL_API_KEY;
   if (!key) return;
   try {

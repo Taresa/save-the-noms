@@ -24,6 +24,7 @@ export type DonationView = DonationRow & {
   /** Other destinations that already declined this load, oldest first. */
   declinedBefore: { providerName: string; reason: string | null }[];
   unansweredBefore: string[];
+  calls: (typeof schema.driverCalls.$inferSelect)[];
   assignment: { driver: Driver | null; vehicle: Vehicle | null; provider: Provider | null } | null;
 };
 
@@ -52,7 +53,7 @@ export function canStore(cap: { refrigerated?: boolean; freezer?: boolean; hasRe
 }
 
 export async function loadBoard(): Promise<Board> {
-  const [donations, items, donors, assignments, drivers, vehicles, providers, requests, volunteers, availabilityRows] = await Promise.all([
+  const [donations, items, donors, assignments, drivers, vehicles, providers, requests, volunteers, availabilityRows, calls] = await Promise.all([
     db.select().from(schema.donations),
     db.select().from(schema.donationItems),
     db.select().from(schema.donors),
@@ -63,6 +64,7 @@ export async function loadBoard(): Promise<Board> {
     db.select().from(schema.destinationRequests),
     db.select().from(schema.volunteers),
     db.select().from(schema.volunteerAvailability),
+    db.select().from(schema.driverCalls),
   ]);
   const volunteerById = new Map(volunteers.map((v) => [v.id, v]));
 
@@ -95,6 +97,7 @@ export async function loadBoard(): Promise<Board> {
       request,
       declinedBefore,
       unansweredBefore,
+      calls: calls.filter((c) => c.donationId === d.id),
       donor: donorById.get(d.donorId)!,
       items: dItems,
       totalLbs: dItems.reduce((sum, i) => sum + i.estimatedLbs, 0),

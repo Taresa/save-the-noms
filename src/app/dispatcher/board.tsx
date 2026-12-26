@@ -3,6 +3,7 @@ import { Avatar } from "@/components/avatar";
 import { io } from "next/cache";
 import { loadBoard, type Board, type DonationView } from "@/lib/queries";
 import { answerDueAt } from "@/lib/rules";
+import { eligibleDrivers } from "@/lib/driver-calls";
 import { STATUS_LABEL, STORAGE_LABEL, formatDuration, formatLbs, formatTime, urgency, type Urgency } from "@/lib/format";
 import { AutoRefresh } from "./auto-refresh";
 import { AcceptCounterButton, AdvanceButton, AskButton, AskNextButton, ClaimForm, ProviderForm } from "./controls";
@@ -196,6 +197,20 @@ function DestinationAnswer({ d, now }: { d: DonationView; now: number }) {
   );
 }
 
+/** Who can still be asked to drive this load, and what those already asked said. */
+function helpFor(board: Board, d: DonationView) {
+  const asked = new Set(d.calls.map((c) => c.driverId));
+  return {
+    canAsk: eligibleDrivers(board, d).filter((x) => !asked.has(x.id)).length,
+    replies: d.calls.map((c) => ({
+      driverId: c.driverId,
+      name: board.drivers.find((x) => x.id === c.driverId)?.name ?? "A driver",
+      status: c.status,
+      startAt: c.startAt?.getTime() ?? null,
+    })),
+  };
+}
+
 function Detail({ d, board, now }: { d: DonationView; board: Board; now: number }) {
   const a = d.assignment;
   const timeline = [
@@ -268,7 +283,7 @@ function Detail({ d, board, now }: { d: DonationView; board: Board; now: number 
       {d.status !== "delivered" && (
         <section className="space-y-4 border-t border-line pt-4">
           {d.status === "posted" && (
-            <ClaimForm donationId={d.id} storage={d.storage} totalLbs={d.totalLbs} pickupWindow={{ start: d.pickupStart.getTime(), end: d.pickupEnd.getTime() }} drivers={board.drivers} vehicles={board.vehicles} providers={board.providers} />
+            <ClaimForm donationId={d.id} storage={d.storage} totalLbs={d.totalLbs} pickupWindow={{ start: d.pickupStart.getTime(), end: d.pickupEnd.getTime() }} drivers={board.drivers} help={helpFor(board, d)} vehicles={board.vehicles} providers={board.providers} />
           )}
           {d.status !== "posted" && (
             <ProviderForm key={a?.provider?.id ?? "none"} donationId={d.id} storage={d.storage} providers={board.providers} currentId={a?.provider?.id ?? null} />
@@ -317,7 +332,7 @@ export async function DispatcherBoard({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="space-y-6">
-      {board.donations.some((d) => d.status !== "delivered" && d.request?.status === "waiting") && <AutoRefresh seconds={60} />}
+      {board.donations.some((d) => (d.status !== "delivered" && d.request?.status === "waiting") || (d.status === "posted" && d.calls.length > 0)) && <AutoRefresh seconds={60} />}
       <Stats board={board} now={now} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div className="space-y-6">
