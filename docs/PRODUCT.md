@@ -92,3 +92,35 @@ Build a set of 30 to 50 realistic, messy donation messages with expected structu
 ## 11. Future work
 
 See [ROADMAP.md](../ROADMAP.md).
+
+## 12. Model-choice analysis (skeleton)
+
+**Status:** planned, nothing built. Waiting for the owner to say "Go".
+
+**Question:** which features (intake, destination matching, message drafts) can move from Opus to Haiku, the cheaper model?
+
+**Folder:** `analysis/`
+
+| Table | One row per | Source |
+|---|---|---|
+| `eval_runs` | feature, model, prompt version, test set | Saved results in `eval-results/` (real model output) |
+| `eval_grades` | test case in a run, with pass/fail and failure type | Saved results (real model output) |
+| `donations`, `donation_items` | donation, food item | App data (invented) |
+| `ai_suggestions` | suggestion and what the person did | Simulated, and labeled as simulated. The local table had 0 rows when this was written. A separate Claude session plants problems and keeps the answer key sealed. |
+
+**Pipeline:** load files, check fields, set bad rows aside, build tables, confirm row counts.
+
+**Queries** (in SQLite; write down the expected result before running each one)
+
+1. Pass rate by feature and model, comparing only the same cases and prompt version.
+2. Cost and speed per correct answer.
+3. Unsafe versus cosmetic failures.
+4. Edit and reject rate by feature (simulated).
+5. Trap: joining food items inflates donation counts.
+6. Trap: an inner join drops donations with no suggestion.
+
+**Checks:** hand-label a sample of test cases without looking at the existing answer key, then compare.
+
+**Switching rule (proposed, not yet confirmed; settle it before comparing):** switch a feature only if Haiku has no unsafe errors and its pass rate is within 5 points of Opus.
+
+**Outputs:** a one-page note (decision, rule, evidence, next step, what is still not trusted) and a 5-minute walkthrough that covers one query, one bug caught and the decision.
