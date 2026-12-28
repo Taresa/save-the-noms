@@ -81,6 +81,14 @@ Note the cap counts real AI calls stored in the database, over a rolling 24 hour
 - **Real names, fictional everything else.** The data uses real Spokane-area organization names with invented contacts, quantities and events, and the disclaimer says the demo isn't affiliated with or endorsed by any of them. Keep that disclaimer.
 - **Nothing is sent.** Drafted messages are copy-out only. No email, text or notification leaves the app.
 
+## Keeping the database awake
+
+Turso's free plan [archives a database after 10 days of inactivity](https://docs.turso.tech/cli/group/unarchive.md), and bringing it back is a manual step. So `vercel.json` defines a [Vercel cron job](https://vercel.com/docs/cron-jobs) (a scheduled task) that calls `/api/keepalive` once a day, at some point between 13:00 and 14:00 UTC. That route reads one row.
+
+- **Check it:** in Vercel, open the cron job's logs. Each daily run should show status 200. Cron jobs run only on the production deployment, and Vercel doesn't retry a failed run.
+- **If the database is already archived** (pages that load data show errors): with Turso's command-line tool, run `turso group list`, then `turso group unarchive <group-name>`. On Windows the tool [needs WSL](https://docs.turso.tech/cli/installation) (a Linux environment inside Windows).
+- **Not guaranteed:** Turso doesn't say what counts as activity. Load the live site before you share the link.
+
 ## Later (not built)
 
 A scheduled daily reset (a Vercel cron job that reseeds), simple password protection for the dispatcher view, and a canned screenshot-and-GIF walkthrough for people who don't click through.
