@@ -1,0 +1,39 @@
+# Reloads the live demo's data so the board never looks stale. See docs/DEPLOY.md, "Automatic reset".
+name: Reset demo data
+
+on:
+  schedule:
+    # Every 4 hours. The first seeded load passes its safe-by time 5 hours after a reset.
+    - cron: "17 */4 * * *"
+  workflow_dispatch: # the "Run workflow" button
+
+# Never let two reseeds run at once.
+concurrency:
+  group: reset-demo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Reseed the live database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+        run: |
+          # Without this check, a missing secret would seed a throwaway local file and report success.
+          case "$DATABASE_URL" in
+            libsql://*) ;;
+            *) echo "::error::Add the DATABASE_URL secret (it starts with libsql://)."; exit 1 ;;
+          esac
+          npm run db:seed

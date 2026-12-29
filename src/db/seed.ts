@@ -168,7 +168,8 @@ async function main() {
   // Reset in dependency order so the seed can be re-run.
   await db.delete(schema.driverCalls);
   await db.delete(schema.destinationRequests);
-  await db.delete(schema.aiSuggestions);
+  // The AI log is kept: the daily spending cap counts its rows. It only has to let go of the donations being deleted.
+  await db.update(schema.aiSuggestions).set({ donationId: null });
   await db.delete(schema.assignments);
   await db.delete(schema.donationItems);
   await db.delete(schema.donations);

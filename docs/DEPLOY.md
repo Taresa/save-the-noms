@@ -74,10 +74,20 @@ With a key and a cap set, the app uses the real model until the day's cap is rea
 
 Note the cap counts real AI calls stored in the database, over a rolling 24 hours. It protects against ordinary use, not a determined attacker, which is why the Anthropic spend limit matters.
 
+## Automatic reset
+
+`.github/workflows/reset-demo.yml` is a GitHub Actions workflow (a script GitHub runs on a schedule) that reseeds the live database every 4 hours. **Everything visitors add is erased at the next run.** The AI suggestion log is kept, so the daily spending cap still counts.
+
+- **Set it up (You):** on GitHub, open the repo's **Settings → Secrets and variables → Actions** and add `DATABASE_URL` and `DATABASE_AUTH_TOKEN`, the same values Vercel uses.
+- **Reset now:** **Actions → Reset demo data → Run workflow**. Do this right before sharing the link.
+- **Stop it:** **Actions → Reset demo data → ··· → Disable workflow**.
+- **Limits:** GitHub can start runs late, and [disables schedules in a public repo after 60 days without activity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows).
+- **Schema changes:** the reset reloads data only. Push table changes first, as before.
+
 ## Things to know before sharing the link
 
 - **Anyone can change the data.** There's no login, by design (a role switcher stands in). Visitors can claim donations, assign drivers and post new ones. The data is fictional, but it will drift and get messy.
-- **The demo data goes stale.** Times in the seed are relative to when it was loaded, so "safe for 5 hours" slowly turns into "overdue". To reset to a fresh, current state, run `npm run db:reset:live` (or repeat step 2). This wipes all data and reseeds. Do it right before sharing the link or showing it to someone.
+- **The demo data goes stale.** Times in the seed are relative to when it was loaded, so "safe for 5 hours" slowly turns into "overdue". The [automatic reset](#automatic-reset) refreshes it every 4 hours. `npm run db:reset:live` still works, and unlike the automatic one it wipes the AI log too.
 - **Real names, fictional everything else.** The data uses real Spokane-area organization names with invented contacts, quantities and events, and the disclaimer says the demo isn't affiliated with or endorsed by any of them. Keep that disclaimer.
 - **Nothing is sent.** Drafted messages are copy-out only. No email, text or notification leaves the app.
 
@@ -91,4 +101,4 @@ Turso's free plan [archives a database after 10 days of inactivity](https://docs
 
 ## Later (not built)
 
-A scheduled daily reset (a Vercel cron job that reseeds), simple password protection for the dispatcher view, and a canned screenshot-and-GIF walkthrough for people who don't click through.
+Simple password protection for the dispatcher view, and a canned screenshot-and-GIF walkthrough for people who don't click through.
