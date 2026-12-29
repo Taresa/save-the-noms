@@ -13,7 +13,7 @@ About 1.3 cents per intake, 1.1 cents per destination suggestion and 1.1 cents p
 Do these an hour ahead, not on camera.
 
 1. Anthropic Console: confirm a monthly spend limit is set and you have an API key named `save-the-noms-vercel`. Keep the key out of the recording.
-2. Run `npm run db:reset:live` in your own terminal (it reads `.env.turso`). Live demo data has drifted from local testing, and the script assumes the seed: 12 donors, 11 food providers, 6 drivers, 4 vehicles, 30 donations.
+2. On GitHub, open **Actions → Reset demo data → Run workflow** and wait for the green check. The data also resets on its own every 4 hours, so avoid recording across a run (about 12:17, 4:17 and 8:17 Pacific, AM and PM; GitHub can start late). The script assumes the seed: 12 donors, 11 food providers, 6 drivers, 4 vehicles, 30 donations.
 3. Browser window: as wide as you can, and zoom out to 80% or 67% (Ctrl and minus). The dispatcher's right-hand panel is taller than a short window, which pushes "Claim and assign" and "Mark delivered" below the fold.
 4. Open these in separate tabs, in this order: Vercel project settings, the live site `/donor`, `/dispatcher`, `/provider`, `/metrics`.
 5. Close anything with personal details (email, other tabs, bookmarks bar).
@@ -142,7 +142,7 @@ Emergency stop if something looks wrong during the take: delete the API key in t
 
 1. Confirm the badge says disabled on the live site.
 2. In the Anthropic Console, check Usage; expect a few cents.
-3. Run `npm run db:reset:live` again so visitors see clean data.
+3. Run the **Reset demo data** workflow again so visitors see clean data.
 4. Tell me the spend so I can add it to the running total in HANDOFF.md.
 
 ## Not verified by me
