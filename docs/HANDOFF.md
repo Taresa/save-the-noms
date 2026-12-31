@@ -49,11 +49,15 @@ Everything through PR #35 is merged to `main` (merge commit `2d8a50a`) and deplo
 
 ## Run it
 
+To set up another computer: code travels through git, but installed packages, `local.db` and `.env*` files do not.
+
 ```
-npm install
+npm ci                # installs the exact versions in package-lock.json; without it, scripts fail with "'tsx' is not recognized"
 npm run db:reset      # creates local.db and seeds it; rerun any time to restore clean data
 npm run dev           # http://localhost:3000
 ```
+
+Copy `.env` files between computers through a password manager (one secure note per file), never by commit, email or chat. `.env.turso` (git-ignored) holds the live `DATABASE_URL` and `DATABASE_AUTH_TOKEN` and is needed only for `npm run db:reset:live`.
 
 `.env.local` (git-ignored) must hold `ANTHROPIC_API_KEY`. Without it the app still works and the AI buttons say suggestions aren't available. `COMMANDS.md` lists everything else (lint, type-check, evals, git). Optional env vars: `INTAKE_MODEL`, `MATCH_MODEL`, `AI_DAILY_LIMIT` (default 100 calls per feature per day), `DATABASE_URL` and `DATABASE_AUTH_TOKEN` (to point at Turso instead of the local file).
 
